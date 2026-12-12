@@ -45,7 +45,7 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
         private set
     var cleanMode by mutableStateOf(false)
         private set
-    var highQuality by mutableStateOf(true)
+    var highQuality by mutableStateOf(false)
         private set
     var fps by mutableStateOf(0)
         private set
@@ -57,12 +57,12 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     private fun configureQuality() {
         view.setAntiAliasing(FilamentRenderView.AntiAliasing.FXAA)
         view.setAmbientOcclusionOptions(FilamentRenderView.AmbientOcclusionOptions().apply {
-            enabled=true; radius=.20f; intensity=1.25f; resolution=.5f
+            enabled=highQuality; radius=.20f; intensity=1.0f; resolution=.5f
             quality=if(highQuality) FilamentRenderView.QualityLevel.MEDIUM else FilamentRenderView.QualityLevel.LOW
         })
         view.setDynamicResolutionOptions(FilamentRenderView.DynamicResolutionOptions().apply {
-            enabled=true; homogeneousScaling=true; minScale=if(highQuality) .75f else .55f
-            maxScale=if(highQuality) 1f else .82f
+            enabled=true; homogeneousScaling=true; minScale=if(highQuality) .65f else .50f
+            maxScale=if(highQuality) 1f else .72f
         })
         view.setBloomOptions(FilamentRenderView.BloomOptions().apply {
             enabled=highQuality; strength=.045f; resolution=192; levels=4
@@ -124,7 +124,7 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     }
     init {
         view.scene=scene; view.camera=camera
-        camera.setExposure(16f,1f/160f,100f)
+        camera.setExposure(16f,1f/125f,100f)
         configureQuality()
         controls.preset(CameraController.Preset.OVERVIEW)
         helper.renderCallback=object : UiHelper.RendererCallback {

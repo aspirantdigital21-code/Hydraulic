@@ -32,6 +32,10 @@ jobs:
           test -x "$sdk_root/build-tools/35.0.0/apksigner"
       - name: Check dependency metadata and compile Kotlin before assets
         run: gradle --no-daemon --console=plain :app:checkDebugAarMetadata :app:compileDebugKotlin :app:testDebugUnitTest
+      - name: Fetch licensed realistic assets
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow numpy
+          python3 tools/fetch_real_assets.py
       - name: Generate original press GLB
         run: python3 tools/generate_press.py
       - name: Generate deformable soda can GLB
@@ -39,7 +43,9 @@ jobs:
       - name: Generate bottle and shard GLB
         run: python3 tools/generate_glass.py
       - name: Generate fruit and wet effect GLBs
-        run: python3 tools/generate_fruit.py
+        run: |
+          python3 tools/generate_fruit.py
+          python3 tools/import_real_fruit.py
       - name: Generate original Foley WAV assets
         run: python3 tools/generate_audio.py
       - name: Generate studio KTX IBL
@@ -69,6 +75,6 @@ jobs:
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: HydraulicPress-Phase6-debug
+          name: HydraulicPress-Realism-debug
           path: dist/
           if-no-files-found: error

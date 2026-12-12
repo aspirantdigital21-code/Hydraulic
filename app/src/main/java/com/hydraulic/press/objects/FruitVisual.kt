@@ -23,6 +23,8 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
     private val tm=engine.transformManager
     private fun named(name:String)=asset.getFirstEntityByName(name).also { check(it!=0) { "Missing fruit node: "+name } }
     private val whole=named("WholeFruit")
+    private val wholeRenderable=engine.renderableManager.getInstance(whole)
+    private val contactWeights=FloatArray(2)
     private val crushed=named("CrushedFruit")
     private val pieces=IntArray(ParticleSystem.COUNT+DecalSystem.COUNT) { named("Effect"+it) }
     private val entities=intArrayOf(whole,crushed)+pieces
@@ -33,7 +35,7 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
         val rm=engine.renderableManager
         for(i in entities.indices) {
             val renderable=rm.getInstance(entities[i])
-            if(renderable!=0) { rm.setCastShadows(renderable,i<2 || i in 2 until (2+ParticleSystem.PULP)); rm.setReceiveShadows(renderable,true) }
+            if(renderable!=0) { rm.setCastShadows(renderable,i<2); rm.setReceiveShadows(renderable,true) }
         }
     }
     private fun setVisible(i:Int,on:Boolean) {
@@ -55,8 +57,11 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
         val sy=1f-q
         setVisible(0,!ruptured); setVisible(1,ruptured)
         if(!ruptured) {
-            val width=1f/sqrt(sy)
-            place(0,0f,.7305f,.10f,width,sy,width)
+            val t=(q/spec.rupture).coerceIn(0f,1f)
+            if(t<=.45f) { contactWeights[0]=t/.45f; contactWeights[1]=0f }
+            else { val a=(t-.45f)/.55f; contactWeights[0]=1f-a; contactWeights[1]=a }
+            engine.renderableManager.setMorphWeights(wholeRenderable,contactWeights,0)
+            place(0,0f,.7305f,.10f,1f,1f,1f)
         } else {
             val width=(1.02f+.38f*((q-spec.rupture)/(1f-spec.rupture)).coerceIn(0f,1f))
             place(1,0f,.7305f,.10f,width,sy,width)

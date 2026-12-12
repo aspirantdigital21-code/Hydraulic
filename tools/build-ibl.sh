@@ -11,7 +11,7 @@ fi
 tar -xzf .tools/filament-release.tgz -C .tools/filament
 cmgen=$(find .tools/filament -type f -name cmgen -print -quit)
 [[ -n "$cmgen" ]] || { echo 'cmgen missing'; exit 1; }
-python3 tools/generate_studio.py .tools/studio.hdr
+cp .tools/real-assets/workshop.hdr .tools/studio.hdr
 # Use an isolated Linux runtime for cmgen. Keep the Android
 # build on Ubuntu 24.04, and isolate cmgen in Ubuntu 26.04 on CI.
 args=(--format=ktx --size=256 --deploy=app/src/main/assets/ibl .tools/studio.hdr)

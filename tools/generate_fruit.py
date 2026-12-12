@@ -110,14 +110,14 @@ def generate(name,H,R,melon):
         k=len(groups[m]);groups[m].extend((a,b,c));guv[m].extend(((0,0),(1,0),(0,1)));gis[m].extend((k,k+1,k+2))
     def quad(m,a,b,c,d):
         tri(m,a,b,c);tri(m,a,c,d)
-    nseg=7 if melon else 9
+    nseg=5 if melon else 7
     bounds=[math.tau*i/nseg+rng.uniform(-.17,.17) for i in range(nseg)]
     bounds.append(bounds[0]+math.tau)
     for i in range(nseg):
         a0=bounds[i]+.022;a1=bounds[i+1]-.022;mid=(a0+a1)/2
-        off=R*rng.uniform(.035,.20);ox=off*math.cos(mid);oz=off*math.sin(mid)
-        base=rng.uniform(.015,.05)*H;top=rng.uniform(.53,.98)*H
-        radial=rng.uniform(.76,1.06)*R;inner=rng.uniform(.10,.30)*R
+        off=R*rng.uniform(.08,.32);ox=off*math.cos(mid);oz=off*math.sin(mid)
+        base=rng.uniform(.015,.05)*H;top=rng.uniform(.22,.98)*H
+        radial=rng.uniform(.48,1.00)*R;inner=rng.uniform(.01,.32)*R
         k=12
         outer=[];rim=[];fleshline=[];centre=[];bottom=[]
         for j in range(k+1):
@@ -144,9 +144,9 @@ def generate(name,H,R,melon):
             quad(2,outer[j],rim[j],fleshline[j],centre[j])
             tri(2,outer[j],centre[j],bottom[j])
     ps=[prim(groups[i],guv[i],gis[i],[1,3,2][i]) for i in range(3)]
-    for i in range(12 if melon else 8):
-        a=i*2.399963;rr=R*rng.uniform(.07,.41)
-        ps.append(sphere(R*rng.uniform(.07,.13),H*rng.uniform(.09,.16),R*rng.uniform(.06,.12),H*rng.uniform(.20,.46),2,12,7,rr*math.cos(a),rr*math.sin(a)))
+    for i in range(18 if melon else 12):
+        a=i*2.399963;rr=R*rng.uniform(.04,.86)
+        ps.append(sphere(R*rng.uniform(.07,.13),H*rng.uniform(.04,.14),R*rng.uniform(.06,.12),H*rng.uniform(.14,.52),2,12,7,rr*math.cos(a),rr*math.sin(a)))
     for i in range(12 if melon else 5):
         a=i*2.399963;rr=R*rng.uniform(.12,.48)
         ps.append(sphere(R*.025,H*.012,R*.042,H*rng.uniform(.33,.55),4,10,6,rr*math.cos(a),rr*math.sin(a)))

@@ -30,7 +30,7 @@ def surface_maps(name,metal,rough,brushed):
     # Deterministic scratches, pitting and mottled machining marks.
     w=h=512; rng=random.Random(921+len(textures))
     lines=[rng.uniform(-1,1) for _ in range(w)]
-    cuts=[(rng.randrange(w),rng.randrange(h),rng.randrange(18,150),rng.choice((-1,0,1))) for _ in range(230)]
+    cuts=[(rng.randrange(w),rng.randrange(h),rng.randrange(18,150),rng.choice((-1,0,1))) for _ in range(65)]
     heights=[0.]*(w*h)
     for y in range(h):
         for x in range(w):
@@ -57,22 +57,35 @@ def surface_maps(name,metal,rough,brushed):
         images.append({'name':name+' '+label,'mimeType':'image/png','bufferView':view(png(w,h,bytes(data)))})
         textures.append({'source':len(images)-1,'sampler':0});return len(textures)-1
     return tex('wear color',albedo),tex('roughness',mr),tex('micro normal',normal)
+def photo_paint():
+    source=ROOT/'.tools/real-assets'
+    # Actual photographed paint albedo, normal and measured rough/metal maps.
+    from PIL import Image
+    def load(k):return Image.open(source/('paint_'+k+'.jpg')).convert('RGB')
+    def tex(label,im):
+        import io
+        b=io.BytesIO();im.save(b,format='PNG')
+        images.append({'name':label,'mimeType':'image/png','bufferView':view(b.getvalue())})
+        textures.append({'source':len(images)-1,'sampler':0});return len(textures)-1
+    diff=load('diff');normal=load('nor_gl');rough=load('rough').convert('L');metal=load('metal').convert('L')
+    mr=Image.merge('RGB',(Image.new('L',rough.size,255),rough,metal))
+    return tex('Photographic blue steel',diff),tex('Photographic roughness/metal',mr),tex('Photographic normal',normal)
 def mat(name,color,metal,rough,brush=False,coat=0):
     p={'baseColorFactor':[*color,1],'metallicFactor':metal,'roughnessFactor':rough}
     detailed=brush or name.startswith(('Graphite','Studio matte','Black oxide'))
     if detailed:
-        color_tex,mr_tex,normal_tex=surface_maps(name,metal,rough,brush)
+        color_tex,mr_tex,normal_tex=photo_paint() if name.startswith('Graphite') else surface_maps(name,metal,rough,brush)
         p.update(metallicFactor=1,roughnessFactor=1,baseColorTexture={'index':color_tex},metallicRoughnessTexture={'index':mr_tex})
     m={'name':name,'pbrMetallicRoughness':p}
-    if detailed:m['normalTexture']={'index':normal_tex,'scale':.45 if brush else .65}
+    if detailed:m['normalTexture']={'index':normal_tex,'scale':.17 if brush else .30}
     if coat:m['extensions']={'KHR_materials_clearcoat':{'clearcoatFactor':coat,'clearcoatRoughnessFactor':.22}}
     materials.append(m);return len(materials)-1
-paint=mat('Graphite blue powder coat',(.055,.068,.075),.20,.52,coat=.16)
-steel=mat('Brushed stainless steel',(.55,.57,.59),1,.35,True)
+paint=mat('Graphite blue powder coat',(1,1,1),.20,.52,coat=.05)
+steel=mat('Brushed stainless steel',(.72,.74,.76),1,.32,True)
 chrome=mat('Polished chrome',(.72,.74,.76),1,.24,True)
 black=mat('Rubber and seals',(.017,.019,.021),0,.77)
-bed=mat('Machined anvil and bed',(.36,.38,.40),.92,.39,True)
-wall=mat('Studio matte charcoal',(.045,.047,.048),0,.94)
+bed=mat('Machined anvil and bed',(.61,.63,.65),.94,.32,True)
+wall=mat('Studio matte charcoal',(.12,.12,.115),0,.94)
 white=mat('Gauge ivory',(.83,.83,.75),0,.54)
 red=mat('Gauge red needle',(.65,.018,.012),.1,.39)
 bolt=mat('Black oxide steel',(.095,.11,.12),.88,.36)
