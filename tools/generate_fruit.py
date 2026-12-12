@@ -40,7 +40,10 @@ def generate(name,H,R,melon):
             for j in range(seg+1):
                 a=math.tau*j/seg
                 x=math.sin(t)*math.cos(a);y=math.cos(t);z=math.sin(t)*math.sin(a)
-                p.append((cx+rx*x,cy+ry*y,cz+rz*z));n.append(unit((x/rx,y/ry,z/rz)));uv.append((j/seg,i/rings))
+                w=1
+                if mat==0:
+                    w=1+.012*math.sin(5*a+3*t)*math.sin(t)**2+.009*math.cos(11*a-7*t)*math.sin(t)**2
+                p.append((cx+rx*x*w,cy+ry*y,cz+rz*z*w));n.append(unit((x/rx,y/ry,z/rz)));uv.append((j/seg,i/rings))
         for i in range(rings):
             for j in range(seg):
                 a=i*(seg+1)+j;b=a+seg+1
@@ -56,63 +59,112 @@ def generate(name,H,R,melon):
         for j in range(seg):ix.extend((0,j+2,j+1))
         return prim(p,uv,ix,mat)
     rng=random.Random(73 if melon else 19)
-    W,T=512,256;rgb=bytearray(W*T*3)
+    W,T=1024,512;rgb=bytearray(W*T*3);height=[]
     for y in range(T):
         for x in range(W):
             a=math.tau*x/W;t=y/T
-            noise=rng.uniform(-9,9)
+            noise=rng.uniform(-6,6); mottling=math.sin(19*a+11*t)+.6*math.sin(43*a-30*t)+.32*math.cos(91*a+83*t)
             if melon:
-                wave=math.sin(10*a+1.4*math.sin(17*t)+.7*math.sin(3*a+13*t))
-                v=max(0,min(1,(wave+.15)*2))
-                c=(int(35+40*v+noise),int(84+55*v+noise),int(23+16*v+noise))
+                wave=math.sin(9*a+1.9*math.sin(15*t)+.5*math.sin(23*a+35*t)+.7*math.sin(3*a+13*t))
+                v=max(0,min(1,(wave+.1)*1.7))
+                field=math.exp(-((t-.58)/.18)**2-((math.atan2(math.sin(a-2.4),math.cos(a-2.4)))/.44)**2)
+                c=(int(26+43*v+36*field+noise+6*mottling),int(64+71*v+15*field+noise+9*mottling),int(20+22*v+noise+4*mottling))
+                height.append(.12*mottling+noise*.02)
             else:
-                pore=-23 if rng.random()<.15 else 0
-                c=(int(238+noise+pore),int(119+noise+pore),int(21+noise*.5))
+                pore=-30 if rng.random()<.12 else 0
+                c=(int(222+noise+pore+9*mottling),int(105+noise+pore+8*mottling),int(12+noise*.5+4*mottling))
+                height.append(.14*mottling+pore*.035+noise*.02)
             k=3*(y*W+x);rgb[k:k+3]=bytes(max(0,min(255,v)) for v in c)
     def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
     png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',W,T,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\0'+rgb[y*W*3:(y+1)*W*3] for y in range(T)),9))+chunk(b'IEND',b'')
     image=view(png)
+    def image_rgb(data):
+        return view(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',W,T,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\0'+data[y*W*3:(y+1)*W*3] for y in range(T)),9))+chunk(b'IEND',b''))
+    nr=bytearray(); fr=bytearray()
+    for y in range(T):
+        for x in range(W):
+            dx=(height[y*W+(x+1)%W]-height[y*W+(x-1)%W])*.38
+            dy=(height[((y+1)%T)*W+x]-height[((y-1)%T)*W+x])*.38
+            n=unit((-dx,-dy,1))
+            nr.extend(round(127.5*(1+v)) for v in n)
+            grain=rng.uniform(.58,1)
+            fr.extend((round(255*grain),round(255*(.80+.2*grain)),round(255*(.72+.28*grain))))
+    normal_image=image_rgb(bytes(nr)); flesh_image=image_rgb(bytes(fr))
     def mat(label,color,rough,coat=0,alpha=None):
         m={'name':label,'doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[*color,1 if alpha is None else alpha],'metallicFactor':0,'roughnessFactor':rough}}
         if coat:m['extensions']={'KHR_materials_clearcoat':{'clearcoatFactor':coat,'clearcoatRoughnessFactor':.2}}
         if alpha is not None:m['alphaMode']='BLEND'
         return m
-    flesh=(.74,.045,.055) if melon else (1,.28,.035)
+    flesh=(.67,.034,.044) if melon else (.94,.25,.022)
     rind=(.045,.24,.03) if melon else (.93,.23,.015)
     pith=(.74,.85,.48) if melon else (.95,.74,.32)
-    mats=[mat('Textured fruit skin',(1,1,1),.49 if melon else .62,.25),mat('Rind',rind,.55),mat('Moist flesh',flesh,.34,.45),mat('Pith',pith,.55),mat('Seeds',(.035,.022,.012) if melon else (.92,.72,.40),.4),mat('Juice',flesh,.13,.8,.78),mat('Wet surface patch',flesh,.12,.85,.65),mat('Stem',(.11,.18,.025),.85)]
+    mats=[mat('Textured fruit skin',(1,1,1),.65 if melon else .59,.10),mat('Rind',rind,.55),mat('Moist flesh',flesh,.46,.28),mat('Pith',pith,.55),mat('Seeds',(.035,.022,.012) if melon else (.92,.72,.40),.4),mat('Juice',flesh,.20,.65,.65),mat('Wet surface patch',flesh,.19,.7,.55),mat('Stem',(.11,.18,.025),.85)]
     mats[0]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
+    mats[0]['normalTexture']={'index':1,'scale':.55 if melon else .8}
+    mats[2]['pbrMetallicRoughness']['baseColorTexture']={'index':2}
     whole=mesh('Intact fruit',[sphere(R,H/2,R,H/2,0,64,40),sphere(R*.065,H*.013,R*.065,H*.984,7,16,8)])
     node('WholeFruit',whole,[0,.7305,.10])
-    # Jagged concentric ring mesh: skin on outside, pale pith and exposed flesh.
-    # Same Y bounds as intact fruit; renderer scales to actual remaining gap.
-    p=[];uv=[];ix=[];N=80
-    profile=[(.2,.07),(.84,.025),(1,.20),(.97,.66),(.86,.88),(.64,.84),(.35,.95),(.02,.92)]
-    for i,(r,y) in enumerate(profile):
-        for j in range(N+1):
-            a=math.tau*j/N
-            wav=1+.12*math.sin(5*a+.6)+.07*math.cos(9*a+i*.8)
-            yy=H*max(.01,min(.99,y+.035*math.sin(7*a+i)*min(1,r)))
-            p.append((R*r*wav*math.cos(a),yy,R*r*wav*math.sin(a)));uv.append((j/N,i/(len(profile)-1)))
-    ps=[]
-    for i in range(len(profile)-1):
-        ix=[]
-        for j in range(N):
-            a=i*(N+1)+j;b=a+N+1;ix.extend((a,b,b+1,a,b+1,a+1))
-        ps.append(prim(p,uv,ix,1 if i<3 else 3 if i==3 else 2))
-    # Small seeds embedded in exposed flesh, no geometry over the ram plane.
-    for i in range(10 if melon else 5):
-        a=i*2.399963;rr=R*(.20+.30*(i%3)/2)
-        ps.append(sphere(R*.036,H*.017,R*.055,H*.96,4,10,6,rr*math.cos(a),rr*math.sin(a)))
+    # Disconnected torn sections: rind outside, pale pith, irregular flesh.
+    groups=[[],[],[]]; guv=[[],[],[]]; gis=[[],[],[]]
+    def tri(m,a,b,c):
+        k=len(groups[m]);groups[m].extend((a,b,c));guv[m].extend(((0,0),(1,0),(0,1)));gis[m].extend((k,k+1,k+2))
+    def quad(m,a,b,c,d):
+        tri(m,a,b,c);tri(m,a,c,d)
+    nseg=7 if melon else 9
+    bounds=[math.tau*i/nseg+rng.uniform(-.17,.17) for i in range(nseg)]
+    bounds.append(bounds[0]+math.tau)
+    for i in range(nseg):
+        a0=bounds[i]+.022;a1=bounds[i+1]-.022;mid=(a0+a1)/2
+        off=R*rng.uniform(.035,.20);ox=off*math.cos(mid);oz=off*math.sin(mid)
+        base=rng.uniform(.015,.05)*H;top=rng.uniform(.53,.98)*H
+        radial=rng.uniform(.76,1.06)*R;inner=rng.uniform(.10,.30)*R
+        k=12
+        outer=[];rim=[];fleshline=[];centre=[];bottom=[]
+        for j in range(k+1):
+            a=a0+(a1-a0)*j/k
+            rr=radial*(1+rng.uniform(-.08,.07))
+            yy=top*(.83+rng.uniform(-.15,.13))
+            def pt(r,y):return (ox+r*math.cos(a),y,oz+r*math.sin(a))
+            outer.append(pt(rr,base))
+            rim.append(pt(rr,yy*.72))
+            fleshline.append(pt(rr*.88,yy))
+            centre.append(pt(inner*(1+rng.uniform(-.20,.20)),yy*rng.uniform(.52,.87)))
+            bottom.append(pt(inner,base))
+        for j in range(k):
+            l=j+1
+            quad(0,outer[j],outer[l],rim[l],rim[j])
+            quad(1,rim[j],rim[l],fleshline[l],fleshline[j])
+            a=fleshline[j];b=fleshline[l];c=centre[l];d=centre[j]
+            midpt=tuple((a[z]+b[z]+c[z]+d[z])/4 for z in range(3))
+            midpt=(midpt[0],min(H*.99,midpt[1]+H*rng.uniform(-.09,.10)),midpt[2])
+            tri(2,a,b,midpt);tri(2,b,c,midpt);tri(2,c,d,midpt);tri(2,d,a,midpt)
+            quad(2,centre[j],centre[l],bottom[l],bottom[j])
+            quad(0,outer[j],bottom[j],bottom[l],outer[l])
+        for j in (0,k):
+            quad(2,outer[j],rim[j],fleshline[j],centre[j])
+            tri(2,outer[j],centre[j],bottom[j])
+    ps=[prim(groups[i],guv[i],gis[i],[1,3,2][i]) for i in range(3)]
+    for i in range(12 if melon else 8):
+        a=i*2.399963;rr=R*rng.uniform(.07,.41)
+        ps.append(sphere(R*rng.uniform(.07,.13),H*rng.uniform(.09,.16),R*rng.uniform(.06,.12),H*rng.uniform(.20,.46),2,12,7,rr*math.cos(a),rr*math.sin(a)))
+    for i in range(12 if melon else 5):
+        a=i*2.399963;rr=R*rng.uniform(.12,.48)
+        ps.append(sphere(R*.025,H*.012,R*.042,H*rng.uniform(.33,.55),4,10,6,rr*math.cos(a),rr*math.sin(a)))
     crushed=mesh('Ruptured fruit flesh and rind',ps)
     node('CrushedFruit',crushed,[0,.7305,.10])
-    pulp=mesh('Pulp',[sphere(.018,.013,.016,0,2,10,6)])
-    rindchunk=mesh('Rind piece',[sphere(.019,.012,.016,0,1,10,6)])
+    def lump(radius,mat):
+        v=[(radius*math.cos(i*math.tau/7)*rng.uniform(.7,1.3),rng.uniform(-.008,.006),radius*math.sin(i*math.tau/7)*rng.uniform(.7,1.3)) for i in range(7)]
+        v.extend([(radius*.12,radius*.68,0),(-radius*.16,-radius*.43,0)])
+        ix=[]
+        for i in range(7):ix.extend((i,(i+1)%7,7,(i+1)%7,i,8))
+        return prim(v,[(i/9,.5) for i in range(9)],ix,mat)
+    pulp=mesh('Pulp',[lump(.019,2)])
+    rindchunk=mesh('Rind piece',[lump(.023,1),lump(.016,3)])
     juice=mesh('Juice drop',[sphere(.006,.009,.006,0,5,10,6)])
-    wet=mesh('Wet decal',[patch(.058,0,6,3)])
+    wet=mesh('Wet decal',[patch(.080,0,6,3)])
     for i in range(68):node('Effect'+str(i), (rindchunk if i%4==0 else pulp) if i<24 else juice if i<56 else wet)
     while len(B)%4:B.append(0)
-    doc={'asset':{'version':'2.0','generator':'Hydraulic procedural fruit'},'scene':0,'scenes':[{'nodes':list(range(len(nodes)))}],'nodes':nodes,'meshes':meshes,'materials':mats,'images':[{'bufferView':image,'mimeType':'image/png'}],'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':33071}],'extensionsUsed':['KHR_materials_clearcoat'],'buffers':[{'byteLength':len(B)}],'bufferViews':views,'accessors':acc}
+    doc={'asset':{'version':'2.0','generator':'Hydraulic procedural fruit'},'scene':0,'scenes':[{'nodes':list(range(len(nodes)))}],'nodes':nodes,'meshes':meshes,'materials':mats,'images':[{'bufferView':v,'mimeType':'image/png'} for v in (image,normal_image,flesh_image)],'textures':[{'source':i,'sampler':0} for i in range(3)],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':33071}],'extensionsUsed':['KHR_materials_clearcoat'],'buffers':[{'byteLength':len(B)}],'bufferViews':views,'accessors':acc}
     j=json.dumps(doc,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
     out=struct.pack('<4sII',b'glTF',2,28+len(j)+len(B))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(B),b'BIN\0')+B
     path=ROOT/'app/src/main/assets/models'/ (name+'.glb');path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(out)

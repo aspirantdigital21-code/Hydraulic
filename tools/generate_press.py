@@ -25,19 +25,54 @@ def rough_texture(name,rough,metal,brushed):
             r=max(.03,min(.98,rough+noise));pixels.extend((255,round(r*255),round(metal*255)))
     images.append({'name':name,'mimeType':'image/png','bufferView':view(png(w,h,bytes(pixels)))})
     textures.append({'source':len(images)-1,'sampler':0});return len(textures)-1
+def surface_maps(name,metal,rough,brushed):
+    # Height-derived tangent-space normals and base color variation.
+    # Deterministic scratches, pitting and mottled machining marks.
+    w=h=512; rng=random.Random(921+len(textures))
+    lines=[rng.uniform(-1,1) for _ in range(w)]
+    cuts=[(rng.randrange(w),rng.randrange(h),rng.randrange(18,150),rng.choice((-1,0,1))) for _ in range(230)]
+    heights=[0.]*(w*h)
+    for y in range(h):
+        for x in range(w):
+            a=math.tau*x/w;b=math.tau*y/h
+            broad=.25*math.sin(5*a+2*math.sin(3*b))+.18*math.cos(11*b-3*a)
+            heights[y*w+x]=.18*broad+rng.uniform(-.10,.10)+(.28*lines[x] if brushed else 0)
+    for x,y,length,slope in cuts:
+        for k in range(length):
+            j=((y+k)%h)*w+(x+slope*k//9)%w
+            heights[j]-=.35*math.sin(math.pi*k/max(1,length))
+    normal=bytearray();albedo=bytearray();mr=bytearray()
+    for y in range(h):
+        for x in range(w):
+            q=heights[y*w+x]
+            dx=(heights[y*w+(x+1)%w]-heights[y*w+(x-1)%w])*.52
+            dy=(heights[((y+1)%h)*w+x]-heights[((y-1)%h)*w+x])*.52
+            l=math.sqrt(1+dx*dx+dy*dy)
+            normal.extend((round(127.5*(1-dx/l)),round(127.5*(1-dy/l)),round(127.5*(1+1/l))))
+            v=round(255*max(.55,min(1,.90+q*.23)))
+            albedo.extend((v,v,v))
+            rr=round(255*max(.07,min(.98,rough-q*.14)))
+            mr.extend((255,rr,round(metal*255)))
+    def tex(label,data):
+        images.append({'name':name+' '+label,'mimeType':'image/png','bufferView':view(png(w,h,bytes(data)))})
+        textures.append({'source':len(images)-1,'sampler':0});return len(textures)-1
+    return tex('wear color',albedo),tex('roughness',mr),tex('micro normal',normal)
 def mat(name,color,metal,rough,brush=False,coat=0):
     p={'baseColorFactor':[*color,1],'metallicFactor':metal,'roughnessFactor':rough}
-    if brush:
-        p.update(metallicFactor=1,roughnessFactor=1,metallicRoughnessTexture={'index':rough_texture(name,rough,metal,True)})
+    detailed=brush or name.startswith(('Graphite','Studio matte','Black oxide'))
+    if detailed:
+        color_tex,mr_tex,normal_tex=surface_maps(name,metal,rough,brush)
+        p.update(metallicFactor=1,roughnessFactor=1,baseColorTexture={'index':color_tex},metallicRoughnessTexture={'index':mr_tex})
     m={'name':name,'pbrMetallicRoughness':p}
+    if detailed:m['normalTexture']={'index':normal_tex,'scale':.45 if brush else .65}
     if coat:m['extensions']={'KHR_materials_clearcoat':{'clearcoatFactor':coat,'clearcoatRoughnessFactor':.22}}
     materials.append(m);return len(materials)-1
-paint=mat('Graphite blue powder coat',(.035,.075,.10),.18,.37,coat=.35)
-steel=mat('Brushed stainless steel',(.66,.69,.72),1,.28,True)
-chrome=mat('Polished chrome',(.79,.82,.86),1,.18,True)
+paint=mat('Graphite blue powder coat',(.055,.068,.075),.20,.52,coat=.16)
+steel=mat('Brushed stainless steel',(.55,.57,.59),1,.35,True)
+chrome=mat('Polished chrome',(.72,.74,.76),1,.24,True)
 black=mat('Rubber and seals',(.017,.019,.021),0,.77)
-bed=mat('Machined anvil and bed',(.47,.49,.52),.93,.24,True)
-wall=mat('Studio matte charcoal',(.015,.020,.028),0,.91)
+bed=mat('Machined anvil and bed',(.36,.38,.40),.92,.39,True)
+wall=mat('Studio matte charcoal',(.045,.047,.048),0,.94)
 white=mat('Gauge ivory',(.83,.83,.75),0,.54)
 red=mat('Gauge red needle',(.65,.018,.012),.1,.39)
 bolt=mat('Black oxide steel',(.095,.11,.12),.88,.36)
@@ -50,6 +85,43 @@ def mesh(name,p,n,uv,ix,m,translation=(0,0,0),rotation=None):
     nodes.append(node);return len(nodes)-1
 
 def box(name,c,d,m):
+    # Machined bevels catch highlights on structural members; preserve the
+    # exact bounding dimensions and leave small gauge parts/block unchanged.
+    if min(d)>.075 and name not in ('TestBlock','Studio floor','Studio rear wall'):
+        half=[v/2 for v in d];e=min(.018,min(d)*.12)
+        p=[];n=[];uv=[];ix=[]
+        def face(pts,no):
+            v=[pts[1][i]-pts[0][i] for i in range(3)]
+            w=[pts[2][i]-pts[0][i] for i in range(3)]
+            cross=(v[1]*w[2]-v[2]*w[1],v[2]*w[0]-v[0]*w[2],v[0]*w[1]-v[1]*w[0])
+            if sum(cross[i]*no[i] for i in range(3))<0:pts=list(reversed(pts))
+            norm=math.sqrt(sum(x*x for x in no));no=tuple(x/norm for x in no)
+            off=len(p);p.extend(pts);n.extend([no]*len(pts))
+            uv.extend(((0,0),(1,0),(1,1),(0,1))[:len(pts)])
+            for j in range(1,len(pts)-1):ix.extend((off,off+j,off+j+1))
+        for i in range(3):
+            j,k=[a for a in range(3) if a!=i]
+            for s in (-1,1):
+                pts=[]
+                for u,v in ((-1,-1),(1,-1),(1,1),(-1,1)):
+                    q=[0.,0.,0.];q[i]=s*half[i];q[j]=u*(half[j]-e);q[k]=v*(half[k]-e);pts.append(tuple(q))
+                no=[0.,0.,0.];no[i]=s;face(pts,no)
+        for i in range(3):
+            j,k=[a for a in range(3) if a!=i]
+            for s in (-1,1):
+                for t in (-1,1):
+                    pts=[]
+                    for first,u in ((True,-1),(False,-1),(False,1),(True,1)):
+                        q=[0.,0.,0.];q[i]=u*(half[i]-e)
+                        q[j]=s*(half[j] if first else half[j]-e);q[k]=t*(half[k]-e if first else half[k]);pts.append(tuple(q))
+                    no=[0.,0.,0.];no[j]=s;no[k]=t;face(pts,no)
+        for sx in (-1,1):
+            for sy in (-1,1):
+                for sz in (-1,1):
+                    signs=(sx,sy,sz)
+                    pts=[tuple(signs[j]*(half[j] if i==j else half[j]-e) for j in range(3)) for i in range(3)]
+                    face(pts,signs)
+        return mesh(name,p,n,uv,ix,m,c)
     a,b,k=[v/2 for v in d];p=[];n=[];uv=[];ix=[]
     # Each face uses two in-plane vectors whose cross product is the outward normal.
     for center,u,v,norm in [((a,0,0),(0,0,-k),(0,b,0),(1,0,0)),((-a,0,0),(0,0,k),(0,b,0),(-1,0,0)),((0,b,0),(a,0,0),(0,0,-k),(0,1,0)),((0,-b,0),(a,0,0),(0,0,k),(0,-1,0)),((0,0,k),(a,0,0),(0,b,0),(0,0,1)),((0,0,-k),(-a,0,0),(0,b,0),(0,0,-1))]:
@@ -76,7 +148,7 @@ def lathe(name,c,profile,m,segments=64,rotation=None):
             if profile[i+1][0]>0:ix.extend((a,b,b+1))
             if profile[i][0]>0:ix.extend((a,b+1,a+1))
     return mesh(name,p,n,uv,ix,m,c,rotation)
-def cyl(name,c,r,h,m,seg=64,rot=None):
+def cyl(name,c,r,h,m,seg=96,rot=None):
     e=min(.012,r*.15,h*.15); y=h/2
     return lathe(name,c,[(0,-y),(r-e,-y),(r,-y+e),(r,y-e),(r-e,y),(0,y)],m,seg,rot)
 def hose(name,points,r,m):
@@ -119,6 +191,23 @@ for side in (-1,1):
     for i in range(31):
         t=i/30;points.append((side*(.32+.42*math.sin(t*math.pi/2)),2.56+.23*math.sin(t*math.pi)-.53*t,-.07))
     hose(f'Hydraulic hose {side}',points,.035,black)
+# Structural ribs, hardware and hydraulic fittings. No changes to contact geometry.
+for side in (-1,1):
+    x=side*.91
+    for y in (.28,2.80):
+        box(f'Welded gusset {side} {y}',(x,y,-.04),(.34,.13,.30),paint)
+    for y in (.86,1.20,1.54,1.88,2.22):
+        cyl(f'Adjustment pin {side} {y}',(x,y,-.026),.037,.040,bolt,18,[math.sin(math.pi/4),0,0,math.cos(math.pi/4)])
+    cyl(f'Hose collar {side}',(side*.70,2.14,-.07),.050,.12,steel,24)
+    cyl(f'Hose hex {side}',(side*.70,2.18,-.07),.058,.045,bolt,6)
+for j in range(8):
+    a=math.tau*j/8
+    cyl(f'Bed fastener {j}',(.72*math.cos(a),.572,.03+.43*math.sin(a)),.034,.030,bolt,12)
+# Workshop background, low-contrast joints and structural rails.
+for x in (-2.4,-1.2,0,1.2,2.4):
+    box(f'Workshop wall seam {x}',(x,2.6,-2.425),(.018,5.4,.025),bolt)
+for y in (.22,2.25):
+    box(f'Workshop service rail {y}',(0,y,-2.38),(7,.07,.07),wall)
 # Gauge dial and centered rotating pointer pivot.
 rot=[math.sin(math.pi/4),0,0,math.cos(math.pi/4)]
 cyl('Gauge case',(.68,2.54,.26),.145,.09,chrome,48,rot)

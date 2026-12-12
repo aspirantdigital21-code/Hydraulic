@@ -58,7 +58,7 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
             val width=1f/sqrt(sy)
             place(0,0f,.7305f,.10f,width,sy,width)
         } else {
-            val width=(1.12f+.60f*((q-spec.rupture)/(1f-spec.rupture)).coerceIn(0f,1f))
+            val width=(1.02f+.38f*((q-spec.rupture)/(1f-spec.rupture)).coerceIn(0f,1f))
             place(1,0f,.7305f,.10f,width,sy,width)
         }
         for(i in pieces.indices) {
@@ -67,8 +67,16 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
             setVisible(i+2,on)
             if(on && d!=null) {
                 val wet=i>=ParticleSystem.COUNT
-                val stretch=if(i in ParticleSystem.PULP until ParticleSystem.COUNT) (1f+abs(d.vy)*.30f).coerceAtMost(2.5f) else 1f
-                place(i+2,d.x,d.y,d.z,d.scale,if(wet) 1f else d.scale*stretch,d.scale,d.angle)
+                val stretch=if(i in ParticleSystem.PULP until ParticleSystem.COUNT) (1f+sqrt(d.vx*d.vx+d.vy*d.vy+d.vz*d.vz)*1.1f).coerceAtMost(4f) else 1f
+                if(i in ParticleSystem.PULP until ParticleSystem.COUNT) {
+                    val len=sqrt(d.vx*d.vx+d.vy*d.vy+d.vz*d.vz).coerceAtLeast(.001f)
+                    val ux=d.vx/len; val uy=d.vy/len; val uz=d.vz/len
+                    val horizontal=sqrt(ux*ux+uz*uz).coerceAtLeast(.001f)
+                    val ax=uz/horizontal; val az=-ux/horizontal
+                    val bx=-az*uy; val by=az*ux-ax*uz; val bz=ax*uy
+                    val k=d.scale
+                    tm.setTransform(instances[i+2],floatArrayOf(ax*k,0f,az*k,0f,ux*k*stretch,uy*k*stretch,uz*k*stretch,0f,bx*k,by*k,bz*k,0f,d.x,d.y,d.z,1f))
+                } else place(i+2,d.x,d.y,d.z,d.scale,if(wet) 1f else d.scale,d.scale,d.angle)
             }
         }
     }

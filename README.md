@@ -1,4 +1,4 @@
-# Hydraulic Press Crusher — Phase 3
+# Hydraulic Press Crusher — Phase 6
 
 Native Kotlin + Filament 1.75.0 PBR / Compose. Build 008 is the Phase 2 baseline. Pinned AGP 8.13.2, Gradle 8.13, Kotlin 2.3.21, Compose BOM 2025.08.00, Java 17, compile SDK 36, target 35, min 26, arm64-v8a OpenGL. Newer Filament releases require unavailable SDK 37.
 
@@ -19,3 +19,6 @@ Build 012 can fix retained. Default object is a green glass bottle, with a cappe
 
 ## Phase 5 — fruit
 Watermelon and orange with procedural PBR skins, reversible volume-preserving squash before rupture, permanent crushed flesh/rind mesh after rupture, ballistic juice and pulp, persistent wet surface patches. CPU approximations, no fluid solver, no FEM or real wet reflections. Default watermelon. Artifact HydraulicPress-Phase5-debug. Run python3 tools/generate_fruit.py for optional desktop build. Earlier objects and can fixes retained. Audio, recording and final performance polish remain Phase 6.
+
+## Phase 6 — visual and audio overhaul
+Procedural 512px steel/paint micro-normal, roughness and albedo maps, hardware and workshop detail, revised HDR lighting with 256px IBL, half-resolution ambient occlusion, FXAA, dynamic resolution (Quality/Performance), bloom and subtle vignette. Fruit uses 1024px textured skin with normal maps, disconnected irregular flesh/rind sections and directional variable-sized juice spray. Original synthesized Foley WAV via SoundPool, motor loop and contact/fracture/relief events. FPS estimates count successful rendered frames. Clean view hides app HUD and system bars; double-tap press/hold, long press or Back restores HUD, then retract/reset. Use Android screen recorder; no built-in encoder. Still procedural PBR and approximation, not photogrammetry, FEM, fluid simulation or verified photorealism. 60 FPS is a target, not measured on device. Artifact HydraulicPress-Phase6-debug. Generate audio with python3 tools/generate_audio.py for desktop builds.

@@ -5,6 +5,10 @@ import com.hydraulic.press.press.HydraulicSim
 import com.hydraulic.press.objects.ObjectKind
 import com.hydraulic.press.objects.CrushState
 import com.hydraulic.press.fx.Haptics
+import com.hydraulic.press.fx.CrushAudio
+import com.google.android.filament.View as FilamentRenderView
+import android.view.GestureDetector
+import android.view.MotionEvent
 import com.hydraulic.press.fx.ScreenShake
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +40,42 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     var telemetry by mutableStateOf(sim.snapshot())
         private set
     private val haptics=Haptics(context)
+    private val audio=CrushAudio(context)
+    var soundOn by mutableStateOf(true)
+        private set
+    var cleanMode by mutableStateOf(false)
+        private set
+    var highQuality by mutableStateOf(true)
+        private set
+    var fps by mutableStateOf(0)
+        private set
+    private var frameCount=0
+    private var fpsStart=0L
+    fun toggleSound() { soundOn=!soundOn; audio.enabled=soundOn }
+    fun setClean(value:Boolean) { cleanMode=value }
+    fun toggleQuality() { highQuality=!highQuality; configureQuality() }
+    private fun configureQuality() {
+        view.setAntiAliasing(FilamentRenderView.AntiAliasing.FXAA)
+        view.setAmbientOcclusionOptions(FilamentRenderView.AmbientOcclusionOptions().apply {
+            enabled=true; radius=.20f; intensity=1.25f; resolution=.5f
+            quality=if(highQuality) FilamentRenderView.QualityLevel.MEDIUM else FilamentRenderView.QualityLevel.LOW
+        })
+        view.setDynamicResolutionOptions(FilamentRenderView.DynamicResolutionOptions().apply {
+            enabled=true; homogeneousScaling=true; minScale=if(highQuality) .75f else .55f
+            maxScale=if(highQuality) 1f else .82f
+        })
+        view.setBloomOptions(FilamentRenderView.BloomOptions().apply {
+            enabled=highQuality; strength=.045f; resolution=192; levels=4
+        })
+        view.setVignetteOptions(FilamentRenderView.VignetteOptions().apply {
+            enabled=true; midPoint=.78f; feather=.85f
+        })
+    }
+    private val cleanGestures=GestureDetector(context,object:GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e:MotionEvent)=true
+        override fun onDoubleTap(e:MotionEvent):Boolean { if(cleanMode) togglePress(); return cleanMode }
+        override fun onLongPress(e:MotionEvent) { if(cleanMode) setClean(false) }
+    })
     private val shake=ScreenShake()
     private var lastTick=0L
     private var lastHud=0L
@@ -45,8 +85,8 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     fun refresh() { telemetry=sim.snapshot(); builder.applyState(telemetry) }
     fun togglePress() { sim.togglePress(); refresh() }
     fun retract() { sim.retract(); refresh() }
-    fun reset() { sim.reset(); shake.reset(); controls.shake(0.0,0.0); refresh() }
-    fun spawn(kind:ObjectKind) { sim.spawn(kind); lastObjectState=CrushState.PRE_CRUSH; lastContact=false; refresh() }
+    fun reset() { audio.stop(); lastObjectState=CrushState.PRE_CRUSH; lastContact=false; lastRelief=false; sim.reset(); shake.reset(); controls.shake(0.0,0.0); refresh() }
+    fun spawn(kind:ObjectKind) { audio.stop(); lastRelief=false; sim.spawn(kind); lastObjectState=CrushState.PRE_CRUSH; lastContact=false; refresh() }
     fun clearDebris() { sim.clearDebris(); refresh() }
     fun clearBlock() { spawn(ObjectKind.EMPTY) }
     fun setSpeed(v:Float) { sim.speedMmPerSec=v; refresh() }
@@ -63,9 +103,10 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
             lastTick=frameTimeNanos
             sim.step(dt)
             val state=sim.snapshot()
-            if(state.contact && !lastContact) { haptics.contact(); shake.trigger(.008f) }
-            if(state.relief && !lastRelief) { haptics.relief(); shake.trigger(.014f) }
-            if((state.objectState==CrushState.BUCKLED || state.objectState==CrushState.FRACTURED) && lastObjectState!=state.objectState) { haptics.relief(); shake.trigger(.018f) }
+            if(state.contact && !lastContact) { haptics.contact(); audio.contact(); shake.trigger(.008f) }
+            if(state.relief && !lastRelief) { haptics.relief(); audio.relief(); shake.trigger(.014f) }
+            if((state.objectState==CrushState.BUCKLED || state.objectState==CrushState.FRACTURED) && lastObjectState!=state.objectState) { haptics.relief(); audio.crush(state.objectKind); shake.trigger(.018f) }
+            audio.update(state)
             lastObjectState=state.objectState
             lastContact=state.contact; lastRelief=state.relief
             shake.advance(dt,controls)
@@ -74,12 +115,17 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
             val swap=chain ?: return
             if(helper.isReadyToRender && renderer.beginFrame(swap,frameTimeNanos)) {
                 renderer.render(view); renderer.endFrame()
+                if(fpsStart==0L) fpsStart=frameTimeNanos
+                frameCount++
+                val span=frameTimeNanos-fpsStart
+                if(span>=1_000_000_000L) { fps=(frameCount*1_000_000_000.0/span).toInt().coerceAtMost(60); frameCount=0; fpsStart=frameTimeNanos }
             }
         }
     }
     init {
         view.scene=scene; view.camera=camera
-        camera.setExposure(16f,1f/125f,100f)
+        camera.setExposure(16f,1f/160f,100f)
+        configureQuality()
         controls.preset(CameraController.Preset.OVERVIEW)
         helper.renderCallback=object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
@@ -96,14 +142,14 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
         }
         refresh()
         helper.attachTo(this)
-        setOnTouchListener { _, event -> controls.touch(event) }
+        setOnTouchListener { _, event -> if(cleanMode) cleanGestures.onTouchEvent(event); controls.touch(event) }
     }
     fun start() { if(!closed && !running) { running=true; nextFrame=0L; lastTick=0L; choreographer.postFrameCallback(frame) } }
-    fun stop() { running=false; sim.hold(); lastTick=0L; choreographer.removeFrameCallback(frame); telemetry=sim.snapshot() }
+    fun stop() { running=false; audio.stop(); frameCount=0; fpsStart=0L; sim.hold(); lastTick=0L; choreographer.removeFrameCallback(frame); telemetry=sim.snapshot() }
     override fun close() {
         if(closed) return
         stop(); closed=true; helper.detach()
-        builder.close(); engine.destroyView(view); engine.destroyScene(scene); engine.destroyRenderer(renderer)
+        audio.close(); builder.close(); engine.destroyView(view); engine.destroyScene(scene); engine.destroyRenderer(renderer)
         engine.destroyCameraComponent(cameraEntity); EntityManager.get().destroy(cameraEntity); engine.destroy()
     }
 }

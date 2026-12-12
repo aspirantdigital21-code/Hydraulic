@@ -10,8 +10,8 @@ android {
         applicationId = "com.hydraulic.press"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5-phase5"
+        versionCode = 6
+        versionName = "0.6-phase6"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { compose = true }
@@ -19,7 +19,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    androidResources { noCompress += listOf("glb", "ktx") }
+    androidResources { noCompress += listOf("glb", "ktx", "wav") }
 }
 kotlin { jvmToolchain(17) }
 dependencies {

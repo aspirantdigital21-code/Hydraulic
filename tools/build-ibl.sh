@@ -14,7 +14,7 @@ cmgen=$(find .tools/filament -type f -name cmgen -print -quit)
 python3 tools/generate_studio.py .tools/studio.hdr
 # Use an isolated Linux runtime for cmgen. Keep the Android
 # build on Ubuntu 24.04, and isolate cmgen in Ubuntu 26.04 on CI.
-args=(--format=ktx --size=128 --deploy=app/src/main/assets/ibl .tools/studio.hdr)
+args=(--format=ktx --size=256 --deploy=app/src/main/assets/ibl .tools/studio.hdr)
 if [[ "${GITHUB_ACTIONS:-false}" == "true" || "${HYDRAULIC_CMGEN_CONTAINER:-0}" == "1" ]]; then
   docker run --rm --platform linux/amd64 \
     --mount "type=bind,source=$PWD,target=/work" --workdir /work \
