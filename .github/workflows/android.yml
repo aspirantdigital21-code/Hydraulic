@@ -38,6 +38,8 @@ jobs:
         run: python3 tools/generate_can.py
       - name: Generate bottle and shard GLB
         run: python3 tools/generate_glass.py
+      - name: Generate fruit and wet effect GLBs
+        run: python3 tools/generate_fruit.py
       - name: Generate studio KTX IBL
         run: bash tools/build-ibl.sh
       - name: Build debug APK
@@ -49,7 +51,7 @@ jobs:
           p = 'app/build/outputs/apk/debug/app-debug.apk'
           with zipfile.ZipFile(p) as z:
               names = z.namelist()
-              for f in ('assets/models/press.glb', 'assets/models/can.glb', 'assets/models/glass.glb', 'assets/ibl/studio_ibl.ktx'):
+              for f in ('assets/models/press.glb', 'assets/models/can.glb', 'assets/models/glass.glb', 'assets/models/melon.glb', 'assets/models/orange.glb', 'assets/ibl/studio_ibl.ktx'):
                   assert f in names, f
               assert any(n.startswith('lib/arm64-v8a/') and n.endswith('.so') for n in names)
               assert z.testzip() is None
@@ -65,6 +67,6 @@ jobs:
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: HydraulicPress-Phase4-debug
+          name: HydraulicPress-Phase5-debug
           path: dist/
           if-no-files-found: error

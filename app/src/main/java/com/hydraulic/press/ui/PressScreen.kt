@@ -1,6 +1,8 @@
 package com.hydraulic.press.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -33,7 +35,7 @@ private fun Metric(label:String,value:String,modifier:Modifier=Modifier) {
 fun PressScreen(surface:FilamentView) {
     var selected by remember { mutableStateOf(Preset.OVERVIEW) }
     var settings by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf(ObjectKind.GLASS) }
+    var pick by remember { mutableStateOf(ObjectKind.WATERMELON) }
     val s=surface.telemetry
     val pressing=s.motion==HydraulicSim.Motion.PRESS
     MaterialTheme(colorScheme=darkColorScheme(primary=Accent)) {
@@ -44,7 +46,7 @@ fun PressScreen(surface:FilamentView) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                     Column {
                         Text("HYDRAULIC",color=Color.White,fontSize=17.sp)
-                        Text("SIMULATION / PHASE 04",color=Accent,fontSize=10.sp)
+                        Text("SIMULATION / PHASE 05",color=Accent,fontSize=10.sp)
                     }
                     Text(s.state.name.replace('_',' '),color=if(s.relief) Color(0xFFFFB86A) else Accent,fontSize=12.sp)
                 }
@@ -65,9 +67,9 @@ fun PressScreen(surface:FilamentView) {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(10.dp)
                 .background(Panel,RoundedCornerShape(12.dp)).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                 if(settings) {
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         ObjectKind.entries.filter { it!=ObjectKind.EMPTY }.forEach { kind ->
-                            FilterChip(selected=pick==kind,onClick={pick=kind},label={Text(if(kind==ObjectKind.GLASS) "Glass" else if(kind==ObjectKind.CAN) "Can" else "Block",fontSize=12.sp)},modifier=Modifier.weight(1f))
+                            FilterChip(selected=pick==kind,onClick={pick=kind},label={Text(kind.label,fontSize=12.sp)})
                         }
                     }
                     TextButton(onClick=surface::clearDebris,modifier=Modifier.height(32.dp)) { Text("Clear debris",fontSize=12.sp) }

@@ -32,7 +32,7 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     private val choreographer=Choreographer.getInstance()
     private var running=false
     private var closed=false
-    val sim=HydraulicSim().apply { spawn(ObjectKind.GLASS) }
+    val sim=HydraulicSim().apply { spawn(ObjectKind.WATERMELON) }
     var telemetry by mutableStateOf(sim.snapshot())
         private set
     private val haptics=Haptics(context)

@@ -19,12 +19,14 @@ interface Crushable {
     fun cleanup()
 }
 
-enum class ObjectKind(val label:String) { CAN("Soda can"), GLASS("Glass bottle"), BLOCK("Test block"), EMPTY("Empty") }
+enum class ObjectKind(val label:String) { CAN("Soda can"), GLASS("Glass bottle"), WATERMELON("Watermelon"), ORANGE("Orange"), BLOCK("Test block"), EMPTY("Empty") }
 
 object ObjectCatalog {
     fun create(kind:ObjectKind):Crushable?=when(kind) {
         ObjectKind.CAN -> SodaCan()
         ObjectKind.GLASS -> GlassBottle()
+        ObjectKind.WATERMELON -> Fruit(FruitSpec.MELON)
+        ObjectKind.ORANGE -> Fruit(FruitSpec.ORANGE)
         ObjectKind.BLOCK -> CalibrationBlock()
         ObjectKind.EMPTY -> null
     }

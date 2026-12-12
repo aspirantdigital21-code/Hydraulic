@@ -16,3 +16,6 @@ Build 012 visual feedback: final can morph spreads painted sidewall outward beyo
 
 ## Phase 4 — empty glass bottle
 Build 012 can fix retained. Default object is a green glass bottle, with a capped 48-shard and 16-dust-particle CPU simulation. Fracture is threshold based, not FEM. Collision uses approximate particle radii, anvil, bed, floor and moving ram plane; no shard-shard collision. Glass is a translucent PBR approximation, not ray-traced refraction. Clear debris preserves fracture state; reset or spawn restores the bottle. Artifact: HydraulicPress-Phase4-debug. Run python3 tools/generate_glass.py before desktop assemble. No fruit, juice, audio or recording polish yet.
+
+## Phase 5 — fruit
+Watermelon and orange with procedural PBR skins, reversible volume-preserving squash before rupture, permanent crushed flesh/rind mesh after rupture, ballistic juice and pulp, persistent wet surface patches. CPU approximations, no fluid solver, no FEM or real wet reflections. Default watermelon. Artifact HydraulicPress-Phase5-debug. Run python3 tools/generate_fruit.py for optional desktop build. Earlier objects and can fixes retained. Audio, recording and final performance polish remain Phase 6.
