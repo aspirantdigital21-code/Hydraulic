@@ -9,7 +9,7 @@ import com.hydraulic.press.press.PressModel
 
 class SceneBuilder(context: Context, private val engine: Engine, private val scene: Scene) : AutoCloseable {
     private val materials=MaterialLibrary(engine)
-    private val model=PressModel(context,engine,scene,materials)
+    val model=PressModel(context,engine,scene,materials)
     private val ibl=IBL(context,engine,scene)
     private val lights=mutableListOf<Int>()
     init {

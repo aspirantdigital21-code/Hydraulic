@@ -22,15 +22,18 @@ class CameraController(private val camera: Camera) {
     fun preset(p: Preset) {
         when (p) {
             Preset.OVERVIEW -> { yaw=.12; pitch=.12; distance=8.6; targetY=1.48 }
-            Preset.CLOSE_UP -> { yaw=.04; pitch=.10; distance=3.9; targetY=1.18 }
+            Preset.CLOSE_UP -> { yaw=.04; pitch=.10; distance=4.5; targetY=1.15 }
             Preset.TOP_SIDE -> { yaw=.78; pitch=.78; distance=6.0; targetY=1.05 }
         }
         update()
     }
+    private var shakeX=0.0
+    private var shakeY=0.0
+    fun shake(x:Double,y:Double) { shakeX=x; shakeY=y; update() }
     fun update() {
         val horizontal = distance*cos(pitch)
-        camera.lookAt(horizontal*sin(yaw), targetY+distance*sin(pitch), horizontal*cos(yaw),
-            0.0,targetY,0.0, 0.0,1.0,0.0)
+        camera.lookAt(horizontal*sin(yaw)+shakeX, targetY+distance*sin(pitch)+shakeY, horizontal*cos(yaw),
+            shakeX,targetY+shakeY,0.0, 0.0,1.0,0.0)
     }
     private fun span(e: MotionEvent) = hypot(e.getX(0)-e.getX(1), e.getY(0)-e.getY(1))
     fun touch(e: MotionEvent): Boolean {

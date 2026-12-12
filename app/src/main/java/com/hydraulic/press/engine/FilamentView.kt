@@ -1,6 +1,12 @@
 package com.hydraulic.press.engine
 
 import android.content.Context
+import com.hydraulic.press.press.HydraulicSim
+import com.hydraulic.press.fx.Haptics
+import com.hydraulic.press.fx.ScreenShake
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.view.Choreographer
 import android.view.Surface
 import android.view.SurfaceView
@@ -24,6 +30,23 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     private val choreographer=Choreographer.getInstance()
     private var running=false
     private var closed=false
+    val sim=HydraulicSim()
+    var telemetry by mutableStateOf(sim.snapshot())
+        private set
+    private val haptics=Haptics(context)
+    private val shake=ScreenShake()
+    private var lastTick=0L
+    private var lastHud=0L
+    private var lastContact=false
+    private var lastRelief=false
+    fun refresh() { telemetry=sim.snapshot(); builder.model.applyState(telemetry) }
+    fun togglePress() { sim.togglePress(); refresh() }
+    fun retract() { sim.retract(); refresh() }
+    fun reset() { sim.reset(); shake.reset(); controls.shake(0.0,0.0); refresh() }
+    fun spawnBlock() { sim.spawnBlock(); refresh() }
+    fun clearBlock() { sim.clearBlock(); refresh() }
+    fun setSpeed(v:Float) { sim.speedMmPerSec=v; refresh() }
+    fun setMaxForce(v:Float) { sim.maxForceKn=v; refresh() }
     private var nextFrame=0L
     private val frame=object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -32,6 +55,16 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
             if(nextFrame==0L || frameTimeNanos-nextFrame>50_000_000L) nextFrame=frameTimeNanos
             if(frameTimeNanos+1_000_000L<nextFrame) return
             nextFrame+=16_666_667L
+            val dt=if(lastTick==0L) 0f else ((frameTimeNanos-lastTick)/1_000_000_000.0).toFloat().coerceIn(0f,.05f)
+            lastTick=frameTimeNanos
+            sim.step(dt)
+            val state=sim.snapshot()
+            if(state.contact && !lastContact) { haptics.contact(); shake.trigger(.008f) }
+            if(state.relief && !lastRelief) { haptics.relief(); shake.trigger(.014f) }
+            lastContact=state.contact; lastRelief=state.relief
+            shake.advance(dt,controls)
+            builder.model.applyState(state)
+            if(frameTimeNanos-lastHud>=100_000_000L) { telemetry=state; lastHud=frameTimeNanos }
             val swap=chain ?: return
             if(helper.isReadyToRender && renderer.beginFrame(swap,frameTimeNanos)) {
                 renderer.render(view); renderer.endFrame()
@@ -58,8 +91,8 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
         helper.attachTo(this)
         setOnTouchListener { _, event -> controls.touch(event) }
     }
-    fun start() { if(!closed && !running) { running=true; nextFrame=0L; choreographer.postFrameCallback(frame) } }
-    fun stop() { running=false; choreographer.removeFrameCallback(frame) }
+    fun start() { if(!closed && !running) { running=true; nextFrame=0L; lastTick=0L; choreographer.postFrameCallback(frame) } }
+    fun stop() { running=false; sim.hold(); lastTick=0L; choreographer.removeFrameCallback(frame); telemetry=sim.snapshot() }
     override fun close() {
         if(closed) return
         stop(); closed=true; helper.detach()

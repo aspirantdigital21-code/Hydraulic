@@ -1,4 +1,4 @@
-name: Build Phase 1 APK
+name: Build Hydraulic APK
 on:
   workflow_dispatch:
   push:
@@ -31,7 +31,7 @@ jobs:
           test -f "$sdk_root/platforms/android-36/android.jar"
           test -x "$sdk_root/build-tools/35.0.0/apksigner"
       - name: Check dependency metadata and compile Kotlin before assets
-        run: gradle --no-daemon --console=plain :app:checkDebugAarMetadata :app:compileDebugKotlin
+        run: gradle --no-daemon --console=plain :app:checkDebugAarMetadata :app:compileDebugKotlin :app:testDebugUnitTest
       - name: Generate original press GLB
         run: python3 tools/generate_press.py
       - name: Generate studio KTX IBL
@@ -50,6 +50,8 @@ jobs:
               assert any(n.startswith('lib/arm64-v8a/') and n.endswith('.so') for n in names)
               assert z.testzip() is None
           PY
+      - name: Verify APK signature
+        run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk'
       - name: Prepare numbered APK and checksum
         run: |
           mkdir -p dist
@@ -59,6 +61,6 @@ jobs:
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: HydraulicPress-Phase1-debug
+          name: HydraulicPress-Phase2-debug
           path: dist/
           if-no-files-found: error

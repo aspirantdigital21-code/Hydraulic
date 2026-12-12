@@ -1,4 +1,4 @@
-"""Original static press GLB. No external Python dependencies."""
+"""Original press GLB with named animated pivots and test block. Standard library only."""
 import math, struct, json, zlib, random, pathlib
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 blob=bytearray(); views=[]; accessors=[]; meshes=[]; nodes=[]; materials=[]; images=[]; textures=[]
@@ -41,6 +41,7 @@ wall=mat('Studio matte charcoal',(.015,.020,.028),0,.91)
 white=mat('Gauge ivory',(.83,.83,.75),0,.54)
 red=mat('Gauge red needle',(.65,.018,.012),.1,.39)
 bolt=mat('Black oxide steel',(.095,.11,.12),.88,.36)
+testmat=mat('Amber calibration elastomer',(.46,.19,.035),0,.46)
 
 def mesh(name,p,n,uv,ix,m,translation=(0,0,0),rotation=None):
     prim={'attributes':{'POSITION':accessor(p,'VEC3',5126,34962),'NORMAL':accessor(n,'VEC3',5126,34962),'TEXCOORD_0':accessor(uv,'VEC2',5126,34962)},'indices':accessor(ix,'SCALAR',5125,34963),'material':m}
@@ -89,7 +90,7 @@ def hose(name,points,r,m):
         for j in range(sides):
             a=i*(sides+1)+j;b=a+sides+1;ix.extend((a,a+1,b+1,a,b+1,b))
     return mesh(name,p,n,uv,ix,m)
-# The press uses meters, Y up, +Z front. No crushable objects.
+# The press uses meters, Y up, +Z front. Phase 2 calibration block only.
 box('Studio floor',(0,-.08,0),(18,.15,18),wall)
 box('Studio rear wall',(0,5.9,-2.5),(22,12,.12),wall)
 for side in (-1,1):
@@ -118,18 +119,20 @@ for side in (-1,1):
     for i in range(31):
         t=i/30;points.append((side*(.32+.42*math.sin(t*math.pi/2)),2.56+.23*math.sin(t*math.pi)-.53*t,-.07))
     hose(f'Hydraulic hose {side}',points,.035,black)
-# Gauge dial, ticks and pointer. Decorative static needle only.
+# Gauge dial and centered rotating pointer pivot.
 rot=[math.sin(math.pi/4),0,0,math.cos(math.pi/4)]
 cyl('Gauge case',(.68,2.54,.26),.145,.09,chrome,48,rot)
 cyl('Gauge dial',(.68,2.54,.31),.126,.012,white,48,rot)
 for i in range(11):
     a=math.radians(-140+i*28);r=.103;x=.68+r*math.sin(a);y=2.54+r*math.cos(a)
     q=box(f'Gauge tick {i}',(x,y,.320),(.008,.023,.003),black);nodes[q]['rotation']=[0,0,-math.sin(a/2),math.cos(a/2)]
-q=box('Gauge needle',(.645,2.515,.326),(.009,.095,.004),red);nodes[q]['rotation']=[0,0,-.9,.435889894]
+needle=box('Gauge needle',(0,.044,0),(.009,.088,.004),red)
+nodes.append({'name':'GaugePivot','translation':[.68,2.54,.326],'children':[needle]})
 cyl('Gauge hub',(.68,2.54,.328),.015,.006,bolt,24,rot)
-# Parent moving ram components at a common pivot for Phase 2.
+box('TestBlock',(0,.8905,.10),(.42,.32,.42),testmat)
+# Parent moving ram components at a common pivot.
 moving=[i for i,n in enumerate(nodes) if n['name'] in ('RamRod','Ram coupling','RamPlaten')]
-nodes.append({'name':'RamAssembly','children':moving});root=[i for i in range(len(nodes)) if i not in moving]
+nodes.append({'name':'RamAssembly','children':moving});root=[i for i in range(len(nodes)) if i not in moving and i!=needle]
 align();doc={'asset':{'version':'2.0','generator':'Hydraulic Press original geometry generator'},'scene':0,'scenes':[{'nodes':root}], 'nodes':nodes,'meshes':meshes,'materials':materials,'buffers':[{'byteLength':len(blob)}],'bufferViews':views,'accessors':accessors,'images':images,'textures':textures,'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}],'extensionsUsed':['KHR_materials_clearcoat']}
 j=json.dumps(doc,separators=(',',':')).encode();j+=b' '*((-len(j))%4);out=struct.pack('<4sII',b'glTF',2,12+8+len(j)+8+len(blob))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(blob),b'BIN\0')+blob
 path=ROOT/'app/src/main/assets/models/press.glb';path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(out)
