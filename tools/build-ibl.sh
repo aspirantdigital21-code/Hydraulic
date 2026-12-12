@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=1.81.2
+version=1.75.0
 mkdir -p .tools/filament app/src/main/assets/ibl
 # Remove previous generated files so discovery is unambiguous.
 find app/src/main/assets/ibl -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
@@ -12,7 +12,7 @@ tar -xzf .tools/filament-release.tgz -C .tools/filament
 cmgen=$(find .tools/filament -type f -name cmgen -print -quit)
 [[ -n "$cmgen" ]] || { echo 'cmgen missing'; exit 1; }
 python3 tools/generate_studio.py .tools/studio.hdr
-# Filament 1.81.2 Linux tools require GLIBC 2.43. Keep the Android
+# Use an isolated Linux runtime for cmgen. Keep the Android
 # build on Ubuntu 24.04, and isolate cmgen in Ubuntu 26.04 on CI.
 args=(--format=ktx --size=128 --deploy=app/src/main/assets/ibl .tools/studio.hdr)
 if [[ "${GITHUB_ACTIONS:-false}" == "true" || "${HYDRAULIC_CMGEN_CONTAINER:-0}" == "1" ]]; then

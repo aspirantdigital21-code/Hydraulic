@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.hydraulic.press"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.hydraulic.press"
         minSdk = 26
@@ -23,7 +23,7 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    val filament = "1.81.2"
+    val filament = "1.75.0"
     implementation("com.google.android.filament:filament-android:$filament")
     implementation("com.google.android.filament:gltfio-android:$filament")
     implementation("com.google.android.filament:filament-utils-android:$filament")

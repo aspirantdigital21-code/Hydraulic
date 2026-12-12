@@ -8,11 +8,14 @@ import com.google.android.filament.gltfio.AssetLoader
 import com.google.android.filament.gltfio.ResourceLoader
 import com.hydraulic.press.engine.MaterialLibrary
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 class PressModel(context: Context, engine: Engine, private val scene: Scene, materials: MaterialLibrary) : AutoCloseable {
     private val loader=AssetLoader(engine,materials.provider,EntityManager.get())
     private val resources=ResourceLoader(engine,true)
-    val asset=checkNotNull(loader.createAsset(ByteBuffer.wrap(context.assets.open("models/press.glb").use { it.readBytes() }))) { "Press GLB invalid" }
+    private val bytes=context.assets.open("models/press.glb").use { it.readBytes() }
+    private val buffer=ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply { put(bytes); flip() }
+    val asset=checkNotNull(loader.createAsset(buffer)) { "Press GLB invalid" }
     init {
         resources.loadResources(asset)
         asset.releaseSourceData()

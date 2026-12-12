@@ -17,25 +17,27 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.4.1'
+          gradle-version: '8.13'
       - name: Set up Android SDK and command-line tools
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - name: Verify Android SDK
         run: |
           command -v sdkmanager
           sdkmanager --version
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           test -n "$sdk_root"
-          test -f "$sdk_root/platforms/android-37/android.jar"
-          test -x "$sdk_root/build-tools/36.0.0/apksigner"
+          test -f "$sdk_root/platforms/android-36/android.jar"
+          test -x "$sdk_root/build-tools/35.0.0/apksigner"
+      - name: Check dependency metadata and compile Kotlin before assets
+        run: gradle --no-daemon --console=plain :app:checkDebugAarMetadata :app:compileDebugKotlin
       - name: Generate original press GLB
         run: python3 tools/generate_press.py
       - name: Generate studio KTX IBL
         run: bash tools/build-ibl.sh
       - name: Build debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --no-daemon --console=plain --stacktrace :app:assembleDebug
       - name: Verify packaged assets and ABI
         run: |
           python3 - <<'PY'
