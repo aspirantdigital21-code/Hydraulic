@@ -22,7 +22,7 @@ class CameraController(private val camera: Camera) {
     fun preset(p: Preset) {
         when (p) {
             Preset.OVERVIEW -> { yaw=.12; pitch=.12; distance=8.6; targetY=1.48 }
-            Preset.CLOSE_UP -> { yaw=.04; pitch=.10; distance=4.5; targetY=1.15 }
+            Preset.CLOSE_UP -> { yaw=.04; pitch=.10; distance=4.7; targetY=1.13 }
             Preset.TOP_SIDE -> { yaw=.78; pitch=.78; distance=6.0; targetY=1.05 }
         }
         update()

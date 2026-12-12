@@ -6,3 +6,5 @@ local.properties
 app/src/main/assets/ibl/
 app/src/main/assets/models/press.glb
 .tools/
+
+app/src/main/assets/models/can.glb

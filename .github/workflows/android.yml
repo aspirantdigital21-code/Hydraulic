@@ -34,6 +34,8 @@ jobs:
         run: gradle --no-daemon --console=plain :app:checkDebugAarMetadata :app:compileDebugKotlin :app:testDebugUnitTest
       - name: Generate original press GLB
         run: python3 tools/generate_press.py
+      - name: Generate deformable soda can GLB
+        run: python3 tools/generate_can.py
       - name: Generate studio KTX IBL
         run: bash tools/build-ibl.sh
       - name: Build debug APK
@@ -45,7 +47,7 @@ jobs:
           p = 'app/build/outputs/apk/debug/app-debug.apk'
           with zipfile.ZipFile(p) as z:
               names = z.namelist()
-              for f in ('assets/models/press.glb', 'assets/ibl/studio_ibl.ktx'):
+              for f in ('assets/models/press.glb', 'assets/models/can.glb', 'assets/ibl/studio_ibl.ktx'):
                   assert f in names, f
               assert any(n.startswith('lib/arm64-v8a/') and n.endswith('.so') for n in names)
               assert z.testzip() is None
@@ -61,6 +63,6 @@ jobs:
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: HydraulicPress-Phase2-debug
+          name: HydraulicPress-Phase3-debug
           path: dist/
           if-no-files-found: error

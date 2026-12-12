@@ -6,10 +6,14 @@ import com.google.android.filament.EntityManager
 import com.google.android.filament.LightManager
 import com.google.android.filament.Scene
 import com.hydraulic.press.press.PressModel
+import com.hydraulic.press.press.HydraulicSim
+import com.hydraulic.press.objects.ObjectVisualCatalog
 
 class SceneBuilder(context: Context, private val engine: Engine, private val scene: Scene) : AutoCloseable {
     private val materials=MaterialLibrary(engine)
     val model=PressModel(context,engine,scene,materials)
+    private val objects=ObjectVisualCatalog(context,engine,scene,materials)
+    fun applyState(s:HydraulicSim.Snapshot) { model.applyState(s); objects.apply(s) }
     private val ibl=IBL(context,engine,scene)
     private val lights=mutableListOf<Int>()
     init {
@@ -25,6 +29,6 @@ class SceneBuilder(context: Context, private val engine: Engine, private val sce
     }
     override fun close() {
         lights.forEach { scene.removeEntity(it); engine.destroyEntity(it); EntityManager.get().destroy(it) }
-        model.close(); ibl.close(); materials.close()
+        objects.close(); model.close(); ibl.close(); materials.close()
     }
 }

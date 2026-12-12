@@ -14,6 +14,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.hydraulic.press.engine.CameraController.Preset
 import com.hydraulic.press.engine.FilamentView
 import com.hydraulic.press.press.HydraulicSim
+import com.hydraulic.press.objects.ObjectKind
 import java.util.Locale
 
 private val Panel=Color(0xD9182028)
@@ -32,6 +33,7 @@ private fun Metric(label:String,value:String,modifier:Modifier=Modifier) {
 fun PressScreen(surface:FilamentView) {
     var selected by remember { mutableStateOf(Preset.OVERVIEW) }
     var settings by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf(ObjectKind.CAN) }
     val s=surface.telemetry
     val pressing=s.motion==HydraulicSim.Motion.PRESS
     MaterialTheme(colorScheme=darkColorScheme(primary=Accent)) {
@@ -42,7 +44,7 @@ fun PressScreen(surface:FilamentView) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                     Column {
                         Text("HYDRAULIC",color=Color.White,fontSize=17.sp)
-                        Text("SIMULATION / PHASE 02",color=Accent,fontSize=10.sp)
+                        Text("SIMULATION / PHASE 03",color=Accent,fontSize=10.sp)
                     }
                     Text(s.state.name.replace('_',' '),color=if(s.relief) Color(0xFFFFB86A) else Accent,fontSize=12.sp)
                 }
@@ -54,21 +56,27 @@ fun PressScreen(surface:FilamentView) {
                 Row(Modifier.fillMaxWidth()) {
                     Metric("FORCE",n(s.forceKn,1)+" kN",Modifier.weight(1f))
                     Metric("FORCE",n(s.forceTons,1)+" t",Modifier.weight(1f))
-                    Metric("BLOCK",if(s.blockPresent) n(s.compressionMm)+" mm" else "Empty",Modifier.weight(1f))
+                    Metric("COMPRESSION",if(s.objectKind!=ObjectKind.EMPTY) n(s.compressionMm)+" mm" else "Empty",Modifier.weight(1f))
                 }
+                Text(if(s.objectKind==ObjectKind.EMPTY) "Empty bed" else s.objectKind.label+" · "+s.objectState.name.replace('_',' '),color=Accent,fontSize=11.sp)
                 LinearProgressIndicator(progress={ (s.forceKn/s.forceLimit).coerceIn(0f,1f) },
                     modifier=Modifier.fillMaxWidth().height(4.dp),color=if(s.relief) Color(0xFFFFB86A) else Accent)
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(10.dp)
                 .background(Panel,RoundedCornerShape(12.dp)).padding(8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                 if(settings) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        ObjectKind.entries.filter { it!=ObjectKind.EMPTY }.forEach { kind ->
+                            FilterChip(selected=pick==kind,onClick={pick=kind},label={Text(kind.label,fontSize=12.sp)},modifier=Modifier.weight(1f))
+                        }
+                    }
                     Text("Max force: "+n(s.forceLimit)+" kN ("+n(s.forceLimit/9.80665f,1)+" t)",color=Accent,fontSize=12.sp)
                     Slider(value=s.forceLimit,onValueChange=surface::setMaxForce,valueRange=20f..240f,modifier=Modifier.height(36.dp))
                     Text("Press speed: "+n(s.speed)+" mm/s",color=Accent,fontSize=12.sp)
                     Slider(value=s.speed,onValueChange=surface::setSpeed,valueRange=30f..180f,modifier=Modifier.height(36.dp))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                        OutlinedButton(onClick=surface::spawnBlock,modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Spawn block",fontSize=12.sp) }
-                        OutlinedButton(onClick=surface::clearBlock,modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Clear block",fontSize=12.sp) }
+                        OutlinedButton(onClick={ surface.spawn(pick) },modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Spawn",fontSize=12.sp) }
+                        OutlinedButton(onClick=surface::clearBlock,modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Clear",fontSize=12.sp) }
                     }
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -85,7 +93,7 @@ fun PressScreen(surface:FilamentView) {
                     OutlinedButton(onClick=surface::reset,modifier=Modifier.weight(.8f).height(48.dp),contentPadding=PaddingValues(4.dp)) { Text("RESET",fontSize=12.sp) }
                 }
                 TextButton(onClick={settings=!settings},modifier=Modifier.height(34.dp)) {
-                    Text(if(settings) "Hide settings" else "Force / speed / test block",fontSize=12.sp)
+                    Text(if(settings) "Hide settings" else "Object / force / speed",fontSize=12.sp)
                 }
             }
         }

@@ -2,6 +2,8 @@ package com.hydraulic.press.engine
 
 import android.content.Context
 import com.hydraulic.press.press.HydraulicSim
+import com.hydraulic.press.objects.ObjectKind
+import com.hydraulic.press.objects.CrushState
 import com.hydraulic.press.fx.Haptics
 import com.hydraulic.press.fx.ScreenShake
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +32,7 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     private val choreographer=Choreographer.getInstance()
     private var running=false
     private var closed=false
-    val sim=HydraulicSim()
+    val sim=HydraulicSim().apply { spawn(ObjectKind.CAN) }
     var telemetry by mutableStateOf(sim.snapshot())
         private set
     private val haptics=Haptics(context)
@@ -39,12 +41,13 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
     private var lastHud=0L
     private var lastContact=false
     private var lastRelief=false
-    fun refresh() { telemetry=sim.snapshot(); builder.model.applyState(telemetry) }
+    private var lastObjectState=CrushState.PRE_CRUSH
+    fun refresh() { telemetry=sim.snapshot(); builder.applyState(telemetry) }
     fun togglePress() { sim.togglePress(); refresh() }
     fun retract() { sim.retract(); refresh() }
     fun reset() { sim.reset(); shake.reset(); controls.shake(0.0,0.0); refresh() }
-    fun spawnBlock() { sim.spawnBlock(); refresh() }
-    fun clearBlock() { sim.clearBlock(); refresh() }
+    fun spawn(kind:ObjectKind) { sim.spawn(kind); lastObjectState=CrushState.PRE_CRUSH; lastContact=false; refresh() }
+    fun clearBlock() { spawn(ObjectKind.EMPTY) }
     fun setSpeed(v:Float) { sim.speedMmPerSec=v; refresh() }
     fun setMaxForce(v:Float) { sim.maxForceKn=v; refresh() }
     private var nextFrame=0L
@@ -61,9 +64,11 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
             val state=sim.snapshot()
             if(state.contact && !lastContact) { haptics.contact(); shake.trigger(.008f) }
             if(state.relief && !lastRelief) { haptics.relief(); shake.trigger(.014f) }
+            if(state.objectState==CrushState.BUCKLED && lastObjectState!=CrushState.BUCKLED) { haptics.relief(); shake.trigger(.018f) }
+            lastObjectState=state.objectState
             lastContact=state.contact; lastRelief=state.relief
             shake.advance(dt,controls)
-            builder.model.applyState(state)
+            builder.applyState(state)
             if(frameTimeNanos-lastHud>=100_000_000L) { telemetry=state; lastHud=frameTimeNanos }
             val swap=chain ?: return
             if(helper.isReadyToRender && renderer.beginFrame(swap,frameTimeNanos)) {
@@ -88,6 +93,7 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
                 if(w>0 && h>0) { view.viewport=Viewport(0,0,w,h); controls.resize(w,h) }
             }
         }
+        refresh()
         helper.attachTo(this)
         setOnTouchListener { _, event -> controls.touch(event) }
     }
