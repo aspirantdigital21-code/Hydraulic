@@ -57,7 +57,7 @@ def revolve(profile,material,segments=96):
     p=[];uv=[];ix=[];seams=[]
     for i,(r,y) in enumerate(profile):
         for j in range(segments+1):
-            a=math.tau*j/segments;p.append((r*math.cos(a),y,r*math.sin(a)));uv.append((j/segments,1-y/H))
+            a=math.tau*j/segments;p.append((r*math.cos(a),y,r*math.sin(a)));uv.append((1-j/segments,1-y/H))
         seams.append((i*(segments+1),i*(segments+1)+segments))
     for i in range(len(profile)-1):
         for j in range(segments):
