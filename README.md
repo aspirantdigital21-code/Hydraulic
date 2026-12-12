@@ -11,3 +11,5 @@ Optional desktop: JDK 17, SDK 36, Gradle 8.13; run python3 tools/generate_press.
 Test appearance, progressive folds, buckling haptic, force cap, hold, retraction with persistent folds, reset, object spawn/clear, block regression, camera and FPS. Glass/fruit/debris systems/audio/recording mode are later phases.
 
 Phase 3 device feedback: circumferential UV reversed to correct mirrored label. Can can now compress to 98.5% of original height, leaving 8.4 mm at full force and about 10 mm at default 160 kN; steel faces intentionally do not intersect. Additional densification tests cover the residual gap.
+
+Build 012 visual feedback: final can morph spreads painted sidewall outward beyond the silver lid into an irregular folded sheet. Mechanical clearance and force curve are unchanged. Geometry checks enforce a visible projected label area, positive bed clearance and a radius within the platen footprint. The final shape is artistic, not a self-contact simulation.

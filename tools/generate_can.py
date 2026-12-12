@@ -31,6 +31,17 @@ H=.56
 KEYS=(.04,.38,.82,.985)
 def deform(p,q):
     x,y,z=p;t=max(0,min(1,y/H));a=math.atan2(z,x);r=math.hypot(x,z)
+    # Final target: spread the painted sidewall into an irregular, visible
+    # annular sheet outside the silver lid. Keep the same vertical clearance
+    # as the mechanical model, and leave the bottom above the anvil plane.
+    if q >= .985:
+        height=H*(1-q)
+        envelope=math.sin(math.pi*t)**.85
+        lobes=.88+.12*math.cos(5*a+.6)+.08*math.sin(9*a+8*t)
+        fold=.5+.5*math.sin(5*math.pi*t+1.3*math.sin(3*a))
+        radius=r+(.13+.075*fold)*envelope*lobes*min(1,r/.13)
+        yy=height*(.045+.91*t+.035*envelope*math.sin(7*a+19*t))
+        return (radius*math.cos(a),yy,radius*math.sin(a))
     # Preserve circular end seams while progressively forming asymmetric folds.
     env=math.sin(math.pi*t)**1.1
     strength=min(1,q/.82)
@@ -57,6 +68,15 @@ def add(p,uv,ix,material,seams=None):
     for q in KEYS:
         dst=[deform(v,q) for v in p]
         assert all(-1e-7<=v[1]<=H*(1-q)+1e-7 for v in dst), 'Morph exceeds ram/anvil gap'
+        if q>=.985 and material==0:
+            # Ensure the red label projects outside the lid, not just a
+            # narrow edge viewed from above. Check projected triangle area.
+            radius=max(math.hypot(v[0],v[2]) for v in dst)
+            projected=sum(abs(cross(sub(dst[ix[k+1]],dst[ix[k]]),sub(dst[ix[k+2]],dst[ix[k]]))[1])*.5 for k in range(0,len(ix),3))
+            assert .28<radius<.46, f'Flattened label radius {radius}'
+            assert projected>.10, f'Flattened label projected area {projected}'
+            assert min(v[1] for v in dst)>0, 'Label intersects bed'
+            print(f'Flattened red shell: radius {radius:.3f} m, projected area {projected:.3f} m2')
         dn=normals(dst,ix,seams)
         targets.append({'POSITION':accessor([sub(a,b) for a,b in zip(dst,p)],'VEC3'),'NORMAL':accessor([sub(a,b) for a,b in zip(dn,n)],'VEC3')})
     prims.append({'attributes':{'POSITION':accessor(p,'VEC3'),'NORMAL':accessor(n,'VEC3'),'TEXCOORD_0':accessor(uv,'VEC2')},'indices':accessor(ix,'SCALAR',5125,34963),'material':material,'targets':targets})
