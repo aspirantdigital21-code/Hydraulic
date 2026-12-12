@@ -17,8 +17,8 @@ class IBL(context: Context, private val engine: Engine, private val scene: Scene
     private val bundle = KTX1Loader.createIndirectLight(engine, buffer)
     private val light = checkNotNull(bundle.indirectLight) { "KTX IBL missing spherical harmonics" }
     private val cubemap = checkNotNull(bundle.cubemap) { "KTX IBL missing cubemap" }
-    private val sky = Skybox.Builder().color(.035f,.043f,.055f,1f).build(engine)
-    init { light.intensity=30_000f; scene.indirectLight=light; scene.skybox=sky }
+    private val sky = Skybox.Builder().color(.009f,.012f,.016f,1f).build(engine)
+    init { light.intensity=24_000f; scene.indirectLight=light; scene.skybox=sky }
     override fun close() {
         scene.indirectLight=null; scene.skybox=null
         engine.destroySkybox(sky); engine.destroyIndirectLight(light); engine.destroyTexture(cubemap)

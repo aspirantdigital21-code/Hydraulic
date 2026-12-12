@@ -18,10 +18,10 @@ def png(w,h,pixels):
     return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',w,h,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(b'\0'+pixels[y*w*3:(y+1)*w*3] for y in range(h)),9))+chunk(b'IEND',b'')
 def rough_texture(name,rough,metal,brushed):
     rng=random.Random(73+len(textures)); w=h=256; pixels=bytearray()
-    streak=[rng.uniform(-.09,.09) for _ in range(w)]
+    streak=[rng.uniform(-.035,.035) for _ in range(w)]
     for y in range(h):
         for x in range(w):
-            noise=rng.uniform(-.025,.025)+(streak[x] if brushed else 0)
+            noise=rng.uniform(-.012,.012)+(streak[x] if brushed else 0)
             r=max(.03,min(.98,rough+noise));pixels.extend((255,round(r*255),round(metal*255)))
     images.append({'name':name,'mimeType':'image/png','bufferView':view(png(w,h,bytes(pixels)))})
     textures.append({'source':len(images)-1,'sampler':0});return len(textures)-1
@@ -34,10 +34,10 @@ def mat(name,color,metal,rough,brush=False,coat=0):
     materials.append(m);return len(materials)-1
 paint=mat('Graphite blue powder coat',(.035,.075,.10),.18,.37,coat=.35)
 steel=mat('Brushed stainless steel',(.66,.69,.72),1,.28,True)
-chrome=mat('Polished chrome',(.85,.88,.91),1,.14,True)
+chrome=mat('Polished chrome',(.79,.82,.86),1,.18,True)
 black=mat('Rubber and seals',(.017,.019,.021),0,.77)
 bed=mat('Machined anvil and bed',(.47,.49,.52),.93,.24,True)
-wall=mat('Studio matte charcoal',(.08,.095,.11),0,.86)
+wall=mat('Studio matte charcoal',(.015,.020,.028),0,.91)
 white=mat('Gauge ivory',(.83,.83,.75),0,.54)
 red=mat('Gauge red needle',(.65,.018,.012),.1,.39)
 bolt=mat('Black oxide steel',(.095,.11,.12),.88,.36)
@@ -91,7 +91,7 @@ def hose(name,points,r,m):
     return mesh(name,p,n,uv,ix,m)
 # The press uses meters, Y up, +Z front. No crushable objects.
 box('Studio floor',(0,-.08,0),(18,.15,18),wall)
-box('Studio rear wall',(0,2.6,-2.5),(18,6,.12),wall)
+box('Studio rear wall',(0,5.9,-2.5),(22,12,.12),wall)
 for side in (-1,1):
     x=side*.91
     box(f'Foot {side}',(x,.10,0),(.46,.20,1.45),paint)

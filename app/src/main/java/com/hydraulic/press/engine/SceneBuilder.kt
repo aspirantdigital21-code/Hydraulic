@@ -13,8 +13,8 @@ class SceneBuilder(context: Context, private val engine: Engine, private val sce
     private val ibl=IBL(context,engine,scene)
     private val lights=mutableListOf<Int>()
     init {
-        directional(-.5f,-1f,-.75f, 70_000f, 1f,.95f,.89f,true)
-        directional(.7f,-.3f,.65f, 18_000f, .76f,.88f,1f,false)
+        directional(-.5f,-1f,-.75f, 43_000f, 1f,.95f,.89f,true)
+        directional(.7f,-.3f,.65f, 9_000f, .76f,.88f,1f,false)
     }
     private fun directional(x:Float,y:Float,z:Float,lux:Float,r:Float,g:Float,b:Float,shadow:Boolean) {
         val e=EntityManager.get().create()

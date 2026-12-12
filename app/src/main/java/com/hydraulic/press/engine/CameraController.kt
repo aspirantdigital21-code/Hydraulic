@@ -6,10 +6,10 @@ import kotlin.math.*
 
 class CameraController(private val camera: Camera) {
     enum class Preset { OVERVIEW, CLOSE_UP, TOP_SIDE }
-    private var yaw = 0.17
-    private var pitch = 0.08
-    private var distance = 7.6
-    private var targetY = 1.65
+    private var yaw = 0.12
+    private var pitch = 0.12
+    private var distance = 8.6
+    private var targetY = 1.48
     private var lastX = 0f
     private var lastY = 0f
     private var lastSpan = 0f
@@ -21,7 +21,7 @@ class CameraController(private val camera: Camera) {
     }
     fun preset(p: Preset) {
         when (p) {
-            Preset.OVERVIEW -> { yaw=.17; pitch=.08; distance=7.6; targetY=1.65 }
+            Preset.OVERVIEW -> { yaw=.12; pitch=.12; distance=8.6; targetY=1.48 }
             Preset.CLOSE_UP -> { yaw=.04; pitch=.10; distance=3.9; targetY=1.18 }
             Preset.TOP_SIDE -> { yaw=.78; pitch=.78; distance=6.0; targetY=1.05 }
         }
@@ -40,7 +40,7 @@ class CameraController(private val camera: Camera) {
             MotionEvent.ACTION_MOVE -> {
                 if(e.pointerCount>=2) {
                     val s=span(e)
-                    if(lastSpan>8f && s>8f) distance=(distance*lastSpan/s).coerceIn(1.75,8.0)
+                    if(lastSpan>8f && s>8f) distance=(distance*lastSpan/s).coerceIn(1.75,12.0)
                     lastSpan=s
                 } else {
                     yaw=(yaw-(e.x-lastX)*.006).coerceIn(-1.35,1.35)
