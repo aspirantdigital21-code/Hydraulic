@@ -1,4 +1,4 @@
-"""Original enlarged empty soda can, with 3 vertex-deformation targets.
+"""Original enlarged empty soda can, with 4 vertex-deformation targets.
 No external dependencies. All positions in metres, Y up.
 """
 import math, struct, json, zlib, pathlib
@@ -28,12 +28,12 @@ def normals(p,ix,groups=None):
             v=[n[a][i]+n[b][i] for i in range(3)];n[a]=v[:];n[b]=v[:]
     return [tuple(x/max(1e-20,math.sqrt(sum(q*q for q in v))) for x in v) if sum(q*q for q in v)>1e-20 else (0,1,0) for v in n]
 H=.56
-KEYS=(.04,.38,.82)
+KEYS=(.04,.38,.82,.985)
 def deform(p,q):
     x,y,z=p;t=max(0,min(1,y/H));a=math.atan2(z,x);r=math.hypot(x,z)
     # Preserve circular end seams while progressively forming asymmetric folds.
     env=math.sin(math.pi*t)**1.1
-    strength=q/.82
+    strength=min(1,q/.82)
     if q<=.04:
         dr=.008*env*math.cos(3*a+6*t)
         shift=.003*env*math.sin(2*a)
@@ -43,6 +43,11 @@ def deform(p,q):
         dr+=env*.025*strength*math.cos(5*a-9*t)
         shift=.030*strength*env*math.sin(7*t+.4)
         dy=env*.020*strength*math.sin(6*math.pi*t+2*a)
+        # Collapse the existing folds into a thin sheet without clipping rings
+        # onto the two end planes (which would create zero-area triangles).
+        if q>.82:
+            dy*=max(0,(1-q)/.18)
+            dr+=env*.018*((q-.82)/.165)*math.cos(9*a+11*t)
     rad=max(.012,r+dr*min(1,r/.1)) if r>.012 else r
     height=H*(1-q)
     return (rad*math.cos(a)+shift,max(0,min(height,y*(1-q)+dy)),rad*math.sin(a)+.014*strength*env*math.sin(9*t))
@@ -50,7 +55,9 @@ def add(p,uv,ix,material,seams=None):
     n=normals(p,ix,seams)
     targets=[]
     for q in KEYS:
-        dst=[deform(v,q) for v in p];dn=normals(dst,ix,seams)
+        dst=[deform(v,q) for v in p]
+        assert all(-1e-7<=v[1]<=H*(1-q)+1e-7 for v in dst), 'Morph exceeds ram/anvil gap'
+        dn=normals(dst,ix,seams)
         targets.append({'POSITION':accessor([sub(a,b) for a,b in zip(dst,p)],'VEC3'),'NORMAL':accessor([sub(a,b) for a,b in zip(dn,n)],'VEC3')})
     prims.append({'attributes':{'POSITION':accessor(p,'VEC3'),'NORMAL':accessor(n,'VEC3'),'TEXCOORD_0':accessor(uv,'VEC2')},'indices':accessor(ix,'SCALAR',5125,34963),'material':material,'targets':targets})
 def revolve(profile,material,segments=96):
@@ -138,9 +145,9 @@ add(p,uv,ix,2)
 torus(-.028,.552,.035,.030,.043,.005,1)
 torus(-.012,.552,-.010,.013,.012,.004,1)
 while len(B)%4:B.append(0)
-doc={'asset':{'version':'2.0','generator':'Hydraulic RAM COLA can generator'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[{'name':'SodaCan','mesh':0,'translation':[0,.7305,.10]}],'meshes':[{'name':'Morphing can shell','primitives':prims,'weights':[0,0,0],'extras':{'targetNames':['Elastic','Buckled','Flattened']}}],'materials':materials,'images':[{'bufferView':img,'mimeType':'image/png'}],'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':33071}],'extensionsUsed':['KHR_materials_clearcoat'],'buffers':[{'byteLength':len(B)}],'bufferViews':views,'accessors':acc}
+doc={'asset':{'version':'2.0','generator':'Hydraulic RAM COLA can generator'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[{'name':'SodaCan','mesh':0,'translation':[0,.7305,.10]}],'meshes':[{'name':'Morphing can shell','primitives':prims,'weights':[0,0,0,0],'extras':{'targetNames':['Elastic','Buckled','Crumpled','FullyFlattened']}}],'materials':materials,'images':[{'bufferView':img,'mimeType':'image/png'}],'textures':[{'source':0,'sampler':0}],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':33071}],'extensionsUsed':['KHR_materials_clearcoat'],'buffers':[{'byteLength':len(B)}],'bufferViews':views,'accessors':acc}
 j=json.dumps(doc,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
 out=struct.pack('<4sII',b'glTF',2,28+len(j)+len(B))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(B),b'BIN\0')+B
 path=ROOT/'app/src/main/assets/models/can.glb';path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(out)
-assert all(len(p['targets'])==3 for p in prims)
-print(f'{path}: {len(out)} bytes, {sum(acc[p["indices"]]["count"]//3 for p in prims)} triangles, 3 morph targets')
+assert all(len(p['targets'])==4 for p in prims)
+print(f'{path}: {len(out)} bytes, {sum(acc[p["indices"]]["count"]//3 for p in prims)} triangles, 4 morph targets')

@@ -20,7 +20,7 @@ class CanVisual(context:Context,private val engine:Engine,private val scene:Scen
     private val manager=engine.renderableManager
     private val entities=asset.renderableEntities
     private val instances=entities.map { manager.getInstance(it) }
-    private val weights=FloatArray(3)
+    private val weights=FloatArray(4)
     private var shown=false
     private var last=-1f
     init {
@@ -35,12 +35,13 @@ class CanVisual(context:Context,private val engine:Engine,private val scene:Scen
         }
         if(!visible || last==compressionMm) return
         last=compressionMm
-        val q=(compressionMm/560f).coerceIn(0f,.82f)
+        val q=(compressionMm/560f).coerceIn(0f,.985f)
         weights.fill(0f)
         when {
             q<=.04f -> weights[0]=q/.04f
             q<=.38f -> { val t=(q-.04f)/.34f; weights[0]=1f-t; weights[1]=t }
-            else -> { val t=(q-.38f)/.44f; weights[1]=1f-t; weights[2]=t }
+            q<=.82f -> { val t=(q-.38f)/.44f; weights[1]=1f-t; weights[2]=t }
+            else -> { val t=(q-.82f)/.165f; weights[2]=1f-t; weights[3]=t }
         }
         for(i in instances) manager.setMorphWeights(i,weights,0)
     }

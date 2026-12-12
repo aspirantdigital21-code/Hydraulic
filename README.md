@@ -2,10 +2,12 @@
 
 Native Kotlin + Filament 1.75.0 PBR / Compose. Build 008 is the Phase 2 baseline. Pinned AGP 8.13.2, Gradle 8.13, Kotlin 2.3.21, Compose BOM 2025.08.00, Java 17, compile SDK 36, target 35, min 26, arm64-v8a OpenGL. Newer Filament releases require unavailable SDK 37.
 
-Phase 3: independent Crushable interface and SodaCan force response, procedural GLB with original RAM COLA label, aluminium rim, pull tab and 3 vertex morph targets (elastic, buckle/folds, flattened). CPU calculates displacement, load, buckling, plastic set and morph weights; Filament interpolates authored mesh positions and normals. Not FEM, no tearing, self-contact, fluid or fragments; intact empty can only. Can is intentionally an enlarged 560 mm prop for the press framing, not physical beverage-can scale. Retract keeps plastic folds; reset/spawn replaces can. Test block and empty mode retained. Object picker in settings.
+Phase 3: independent Crushable interface and SodaCan force response, procedural GLB with original RAM COLA label, aluminium rim, pull tab and 4 vertex morph targets (elastic, buckle/folds, crumpled, fully flattened). CPU calculates displacement, load, buckling, plastic set and morph weights; Filament interpolates authored mesh positions and normals. Not FEM, no tearing, self-contact, fluid or fragments; intact empty can only. Can is intentionally an enlarged 560 mm prop for the press framing, not physical beverage-can scale. Retract keeps plastic folds; reset/spawn replaces can. Test block and empty mode retained. Object picker in settings.
 
 GitHub Actions compiles, runs JUnit simulation tests, generates press and can GLB plus KTX, verifies APK contents and signature, uploads numbered APK and SHA256SUMS. Artifact: HydraulicPress-Phase3-debug. Use gh CLI on phone and Download/Hydraulic/APK/Build_NNN. Debug signing may differ across runs; uninstall old app if Android reports signature mismatch (removes app data). No stable signing yet.
 
 Optional desktop: JDK 17, SDK 36, Gradle 8.13; run python3 tools/generate_press.py, python3 tools/generate_can.py, bash tools/build-ibl.sh, gradle :app:testDebugUnitTest :app:assembleDebug.
 
 Test appearance, progressive folds, buckling haptic, force cap, hold, retraction with persistent folds, reset, object spawn/clear, block regression, camera and FPS. Glass/fruit/debris systems/audio/recording mode are later phases.
+
+Phase 3 device feedback: circumferential UV reversed to correct mirrored label. Can can now compress to 98.5% of original height, leaving 8.4 mm at full force and about 10 mm at default 160 kN; steel faces intentionally do not intersect. Additional densification tests cover the residual gap.
