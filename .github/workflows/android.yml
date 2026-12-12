@@ -1,0 +1,52 @@
+name: Build Phase 1 APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Generate original press GLB
+        run: python3 tools/generate_press.py
+      - name: Generate studio KTX IBL
+        run: bash tools/build-ibl.sh
+      - name: Build debug APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Verify packaged assets and ABI
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          p = 'app/build/outputs/apk/debug/app-debug.apk'
+          with zipfile.ZipFile(p) as z:
+              names = z.namelist()
+              for f in ('assets/models/press.glb', 'assets/ibl/studio_ibl.ktx'):
+                  assert f in names, f
+              assert any(n.startswith('lib/arm64-v8a/') and n.endswith('.so') for n in names)
+              assert z.testzip() is None
+          PY
+      - name: Prepare numbered APK and checksum
+        run: |
+          mkdir -p dist
+          printf -v build '%03d' "$GITHUB_RUN_NUMBER"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Hydraulic_Build_${build}.apk"
+          cd dist
+          sha256sum *.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HydraulicPress-Phase1-debug
+          path: dist/
+          if-no-files-found: error

@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+app/src/main/assets/ibl/
+app/src/main/assets/models/press.glb
+.tools/
