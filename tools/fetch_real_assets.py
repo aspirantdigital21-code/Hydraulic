@@ -26,7 +26,48 @@ def choose(data,key,res,ext):
     return data[key][res][ext]['url']
 d=files('machine_shop_02')
 save('workshop.hdr',choose(d,'hdri','1k','hdr'),'hdr')
-d=files('blue_metal_plate')
-for key in ('diff','nor_gl','rough','metal'):
-    # Poly Haven's actual API uses the asset's published map keys.
-    save('paint_'+key+'.jpg',choose(d,key,'1k','jpg'),'jpg')
+# The blue plate has a packed AO/roughness/metal map, not a separate
+# metal download. Resolve aliases and direct CDN paths; validate every map.
+from PIL import Image
+asset='blue_metal_plate'
+d=files(asset)
+print('Texture API map keys:',list(d))
+def map_file(key,aliases,required=True):
+    candidates=[]
+    for alias in aliases:
+        try:
+            entry=d[alias]['1k']
+            for fmt in ('jpg','jpeg','png'):
+                if fmt in entry:candidates.append(entry[fmt]['url'])
+        except (KeyError,TypeError):pass
+    for alias in aliases:
+        candidates.append(f'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{asset}/{asset}_{alias}_1k.jpg')
+    import io
+    for url in dict.fromkeys(candidates):
+        try:
+            raw=fetch(url)
+            with Image.open(io.BytesIO(raw)) as im:
+                im.load();im=im.convert('RGB')
+                assert min(im.size)>=256
+                im.save(OUT/('paint_'+key+'.jpg'),quality=96)
+            print(key,'OK',url,len(raw))
+            return True
+        except Exception as e:print(key,'candidate unavailable:',url,str(e))
+    if required:raise RuntimeError('No verified source map for '+key)
+    return False
+map_file('diff',('diff','diffuse','albedo','basecolor','base_color'))
+map_file('nor_gl',('nor_gl','normal_gl','normal'))
+packed=map_file('arm',('arm','orm','ao_rough_metal'),False)
+if packed:
+    with Image.open(OUT/'paint_arm.jpg') as im:
+        _,rough,metal=im.convert('RGB').split()
+        rough.save(OUT/'paint_rough.jpg',quality=97)
+        metal.save(OUT/'paint_metal.jpg',quality=97)
+else:
+    map_file('rough',('rough','roughness'))
+    if not map_file('metal',('metal','metallic','metalness'),False):
+        # Painted surface is dielectric; use zero metalness only if the
+        # optional packed and separate metal maps are both unavailable.
+        with Image.open(OUT/'paint_rough.jpg') as im:
+            Image.new('L',im.size,0).save(OUT/'paint_metal.jpg')
+        print('No metal map; using dielectric paint metalness = 0')
