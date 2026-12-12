@@ -1,7 +1,7 @@
 package com.hydraulic.press.objects
 
-enum class CrushState { PRE_CRUSH, ELASTIC, BUCKLED, CRUMPLING, POST_CRUSH }
-data class Debris(val x:Float,val y:Float,val z:Float,val vx:Float,val vy:Float,val vz:Float)
+enum class CrushState { PRE_CRUSH, ELASTIC, BUCKLED, CRUMPLING, FRACTURED, POST_CRUSH }
+data class Debris(val x:Float,val y:Float,val z:Float,val vx:Float,val vy:Float,val vz:Float,val angle:Float=0f,val scale:Float=1f,val dust:Boolean=false)
 
 /** CPU object mechanics. Distances mm; forces kN. No Filament dependency. */
 interface Crushable {
@@ -15,14 +15,16 @@ interface Crushable {
     fun forceAt(displacementMm:Float):Float
     fun loadTo(displacementMm:Float)
     fun update(force:Float,dt:Float)
+    fun clearDebris() {}
     fun cleanup()
 }
 
-enum class ObjectKind(val label:String) { CAN("Soda can"), BLOCK("Test block"), EMPTY("Empty") }
+enum class ObjectKind(val label:String) { CAN("Soda can"), GLASS("Glass bottle"), BLOCK("Test block"), EMPTY("Empty") }
 
 object ObjectCatalog {
     fun create(kind:ObjectKind):Crushable?=when(kind) {
         ObjectKind.CAN -> SodaCan()
+        ObjectKind.GLASS -> GlassBottle()
         ObjectKind.BLOCK -> CalibrationBlock()
         ObjectKind.EMPTY -> null
     }

@@ -19,7 +19,8 @@ class HydraulicSim {
         val pressureBar:Float,val pressurePsi:Float,val forceTons:Float,
         val speed:Float,val forceLimit:Float,val blockPresent:Boolean,
         val contact:Boolean,val relief:Boolean,val motion:Motion,val state:State,
-        val objectKind:ObjectKind,val objectState:CrushState,val objectHeightMm:Float
+        val objectKind:ObjectKind,val objectState:CrushState,val objectHeightMm:Float,
+        val debris:List<Debris>
     )
     var speedMmPerSec=100f
         set(value) { field=value.coerceIn(30f,180f) }
@@ -45,6 +46,7 @@ class HydraulicSim {
     fun spawn(kind:ObjectKind) { obj?.cleanup(); this.kind=kind; obj=ObjectCatalog.create(kind); reset() }
     fun spawnBlock()=spawn(ObjectKind.BLOCK)
     fun clearBlock()=spawn(ObjectKind.EMPTY)
+    fun clearDebris() { obj?.clearDebris() }
     fun step(dtSeconds:Float) {
         val dt=dtSeconds.coerceIn(0f,.05f)
         if(dt<=0f) return
@@ -112,6 +114,6 @@ class HydraulicSim {
             else -> State.HOLDING
         }
         return Snapshot(stroke,c,force,bar,bar*14.503774f,force/9.80665f,speedMmPerSec,maxForceKn,
-            kind==ObjectKind.BLOCK,contact,relief,motion,state,kind,o?.state?:CrushState.PRE_CRUSH,(o?.heightMm?:0f)-c)
+            kind==ObjectKind.BLOCK,contact,relief,motion,state,kind,o?.state?:CrushState.PRE_CRUSH,(o?.heightMm?:0f)-c,o?.debris?:emptyList())
     }
 }

@@ -8,13 +8,15 @@ import com.hydraulic.press.press.HydraulicSim
 
 interface ObjectVisual:AutoCloseable {
     fun show(visible:Boolean,compressionMm:Float)
+    fun apply(visible:Boolean,s:HydraulicSim.Snapshot) { show(visible,s.compressionMm) }
 }
 
 /** Register future object visuals here; engine does not depend on their classes. */
 class ObjectVisualCatalog(context:Context,engine:Engine,scene:Scene,materials:MaterialLibrary):AutoCloseable {
-    private val visuals:Map<ObjectKind,ObjectVisual> = mapOf(ObjectKind.CAN to CanVisual(context,engine,scene,materials))
+    private val visuals:Map<ObjectKind,ObjectVisual> = mapOf(ObjectKind.CAN to CanVisual(context,engine,scene,materials),
+        ObjectKind.GLASS to GlassVisual(context,engine,scene,materials))
     fun apply(s:HydraulicSim.Snapshot) {
-        visuals.forEach { (kind,visual)->visual.show(s.objectKind==kind,s.compressionMm) }
+        visuals.forEach { (kind,visual)->visual.apply(s.objectKind==kind,s) }
     }
     override fun close() { visuals.values.forEach { it.close() } }
 }

@@ -33,7 +33,7 @@ private fun Metric(label:String,value:String,modifier:Modifier=Modifier) {
 fun PressScreen(surface:FilamentView) {
     var selected by remember { mutableStateOf(Preset.OVERVIEW) }
     var settings by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf(ObjectKind.CAN) }
+    var pick by remember { mutableStateOf(ObjectKind.GLASS) }
     val s=surface.telemetry
     val pressing=s.motion==HydraulicSim.Motion.PRESS
     MaterialTheme(colorScheme=darkColorScheme(primary=Accent)) {
@@ -44,7 +44,7 @@ fun PressScreen(surface:FilamentView) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                     Column {
                         Text("HYDRAULIC",color=Color.White,fontSize=17.sp)
-                        Text("SIMULATION / PHASE 03",color=Accent,fontSize=10.sp)
+                        Text("SIMULATION / PHASE 04",color=Accent,fontSize=10.sp)
                     }
                     Text(s.state.name.replace('_',' '),color=if(s.relief) Color(0xFFFFB86A) else Accent,fontSize=12.sp)
                 }
@@ -58,7 +58,7 @@ fun PressScreen(surface:FilamentView) {
                     Metric("FORCE",n(s.forceTons,1)+" t",Modifier.weight(1f))
                     Metric("COMPRESSION",if(s.objectKind!=ObjectKind.EMPTY) n(s.compressionMm)+" mm" else "Empty",Modifier.weight(1f))
                 }
-                Text(if(s.objectKind==ObjectKind.EMPTY) "Empty bed" else s.objectKind.label+" · "+s.objectState.name.replace('_',' '),color=Accent,fontSize=11.sp)
+                Text(if(s.objectKind==ObjectKind.EMPTY) "Empty bed" else s.objectKind.label+" · "+s.objectState.name.replace('_',' ')+(if(s.objectKind==ObjectKind.GLASS) " · "+s.debris.count { !it.dust }+" shards" else ""),color=Accent,fontSize=11.sp)
                 LinearProgressIndicator(progress={ (s.forceKn/s.forceLimit).coerceIn(0f,1f) },
                     modifier=Modifier.fillMaxWidth().height(4.dp),color=if(s.relief) Color(0xFFFFB86A) else Accent)
             }
@@ -67,16 +67,17 @@ fun PressScreen(surface:FilamentView) {
                 if(settings) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         ObjectKind.entries.filter { it!=ObjectKind.EMPTY }.forEach { kind ->
-                            FilterChip(selected=pick==kind,onClick={pick=kind},label={Text(kind.label,fontSize=12.sp)},modifier=Modifier.weight(1f))
+                            FilterChip(selected=pick==kind,onClick={pick=kind},label={Text(if(kind==ObjectKind.GLASS) "Glass" else if(kind==ObjectKind.CAN) "Can" else "Block",fontSize=12.sp)},modifier=Modifier.weight(1f))
                         }
                     }
+                    TextButton(onClick=surface::clearDebris,modifier=Modifier.height(32.dp)) { Text("Clear debris",fontSize=12.sp) }
                     Text("Max force: "+n(s.forceLimit)+" kN ("+n(s.forceLimit/9.80665f,1)+" t)",color=Accent,fontSize=12.sp)
                     Slider(value=s.forceLimit,onValueChange=surface::setMaxForce,valueRange=20f..240f,modifier=Modifier.height(36.dp))
                     Text("Press speed: "+n(s.speed)+" mm/s",color=Accent,fontSize=12.sp)
                     Slider(value=s.speed,onValueChange=surface::setSpeed,valueRange=30f..180f,modifier=Modifier.height(36.dp))
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                         OutlinedButton(onClick={ surface.spawn(pick) },modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Spawn",fontSize=12.sp) }
-                        OutlinedButton(onClick=surface::clearBlock,modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Clear",fontSize=12.sp) }
+                        OutlinedButton(onClick=surface::clearBlock,modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)) { Text("Clear object",fontSize=12.sp) }
                     }
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {

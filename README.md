@@ -13,3 +13,6 @@ Test appearance, progressive folds, buckling haptic, force cap, hold, retraction
 Phase 3 device feedback: circumferential UV reversed to correct mirrored label. Can can now compress to 98.5% of original height, leaving 8.4 mm at full force and about 10 mm at default 160 kN; steel faces intentionally do not intersect. Additional densification tests cover the residual gap.
 
 Build 012 visual feedback: final can morph spreads painted sidewall outward beyond the silver lid into an irregular folded sheet. Mechanical clearance and force curve are unchanged. Geometry checks enforce a visible projected label area, positive bed clearance and a radius within the platen footprint. The final shape is artistic, not a self-contact simulation.
+
+## Phase 4 — empty glass bottle
+Build 012 can fix retained. Default object is a green glass bottle, with a capped 48-shard and 16-dust-particle CPU simulation. Fracture is threshold based, not FEM. Collision uses approximate particle radii, anvil, bed, floor and moving ram plane; no shard-shard collision. Glass is a translucent PBR approximation, not ray-traced refraction. Clear debris preserves fracture state; reset or spawn restores the bottle. Artifact: HydraulicPress-Phase4-debug. Run python3 tools/generate_glass.py before desktop assemble. No fruit, juice, audio or recording polish yet.

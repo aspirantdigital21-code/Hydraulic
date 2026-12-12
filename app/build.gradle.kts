@@ -10,8 +10,8 @@ android {
         applicationId = "com.hydraulic.press"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3-phase3"
+        versionCode = 4
+        versionName = "0.4-phase4"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { compose = true }
