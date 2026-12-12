@@ -53,7 +53,7 @@ def faceted(verts,faces,material):
 rng=random.Random(42)
 # Irregular triangular prisms: finite thickness and bright edge faces.
 for i in range(8):
-    a=.010+rng.random()*.012;b=.012+rng.random()*.009;h=.0018
+    a=.016+rng.random()*.027;b=.020+rng.random()*.030;h=.0022
     v=[(-a,-h,-b*.65),(a,-h,-b*.45),(-a*.25,-h,b),(-a,h,-b*.65),(a,h,-b*.45),(-a*.25,h,b)]
     broad=[(0,1,2),(3,5,4)]
     edges=[(0,3,4),(0,4,1),(1,4,5),(1,5,2),(2,5,3),(2,3,0)]
@@ -63,9 +63,9 @@ faces=[(2,0,4),(2,4,1),(2,1,5),(2,5,0),(3,4,0),(3,1,4),(3,5,1),(3,0,5)]
 meshes.append({'name':'Dust mote','primitives':[faceted(v,faces,3)]})
 for i in range(64):nodes.append({'name':'Fragment'+str(i),'mesh':1+i%8 if i<48 else 9})
 materials=[
- {'name':'Green translucent bottle','alphaMode':'BLEND','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.035,.34,.12,.56],'metallicFactor':.12,'roughnessFactor':.13},'extensions':{'KHR_materials_clearcoat':{'clearcoatFactor':1,'clearcoatRoughnessFactor':.09}}},
- {'name':'Thick green glass edges','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.09,.48,.22,1],'metallicFactor':.35,'roughnessFactor':.19}},
- {'name':'Translucent shard faces','alphaMode':'BLEND','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.13,.55,.28,.76],'metallicFactor':.18,'roughnessFactor':.12}},
+ {'name':'Green translucent bottle','alphaMode':'BLEND','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.027,.19,.064,.40],'metallicFactor':0,'roughnessFactor':.09},'extensions':{'KHR_materials_clearcoat':{'clearcoatFactor':1,'clearcoatRoughnessFactor':.09}}},
+ {'name':'Thick green glass edges','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.045,.29,.12,1],'metallicFactor':.35,'roughnessFactor':.19}},
+ {'name':'Translucent shard faces','alphaMode':'BLEND','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.07,.38,.17,.70],'metallicFactor':.18,'roughnessFactor':.12}},
  {'name':'Glass dust','alphaMode':'BLEND','doubleSided':True,'pbrMetallicRoughness':{'baseColorFactor':[.63,.79,.68,.46],'metallicFactor':0,'roughnessFactor':.8}}]
 while len(B)%4:B.append(0)
 doc={'asset':{'version':'2.0','generator':'Hydraulic glass generator'},'scene':0,'scenes':[{'nodes':list(range(len(nodes)))}],'nodes':nodes,'meshes':meshes,'materials':materials,'extensionsUsed':['KHR_materials_clearcoat'],'buffers':[{'byteLength':len(B)}],'bufferViews':views,'accessors':acc}

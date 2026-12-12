@@ -26,7 +26,7 @@ private fun n(v:Float,decimals:Int=0)=String.format(Locale.US,"%."+decimals+"f",
 
 @Composable
 fun PressScreen(surface:FilamentView) {
-    var selected by remember { mutableStateOf(Preset.OVERVIEW) }
+    var selected by remember { mutableStateOf(Preset.CLOSE_UP) }
     var settings by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf(ObjectKind.WATERMELON) }
     val s=surface.telemetry

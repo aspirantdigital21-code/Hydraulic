@@ -37,6 +37,87 @@ def matrix(n):
     m=np.eye(4);m[:3,:3]=r@np.diag(n.get('scale',[1,1,1]));m[:3,3]=n.get('translation',[0,0,0]);return m
 def normalize_rows(v):
     return v/np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-10)
+def read_attr(d,b,i):
+    a=d['accessors'][i];v=d['bufferViews'][a['bufferView']]
+    typ={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]
+    dim={'SCALAR':1,'VEC2':2,'VEC3':3}[a['type']]
+    dt=np.dtype(typ)
+    return np.ndarray((a['count'],dim),dtype=dt,buffer=b,offset=v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride',dim*dt.itemsize),dt.itemsize)).copy()
+def add_attr(d,b,arr,kind):
+    arr=np.ascontiguousarray(arr,dtype='<u4' if kind=='SCALAR' else '<f4')
+    while len(b)%4:b.append(0)
+    v=len(d['bufferViews']);raw=arr.tobytes()
+    d['bufferViews'].append({'buffer':0,'byteOffset':len(b),'byteLength':len(raw),'target':34963 if kind=='SCALAR' else 34962});b.extend(raw)
+    i=len(d['accessors']);d['accessors'].append({'bufferView':v,'componentType':5125 if kind=='SCALAR' else 5126,'count':len(arr),'type':kind})
+    return i
+def fractured_mesh(dst,b,src,sb,primitives,positions,offset,factor,linear,offs,H,R,rupture):
+    # Split the actual textured shell by angular fault boundaries. Each
+    # triangle belongs to one independently deforming piece. Cap exposed
+    # radial cuts with flesh; keep all geometry inside the ram clearance.
+    rng=np.random.default_rng(62 if H>.4 else 89)
+    count=6 if H>.4 else 8
+    boundaries=np.arange(count+1)*2*np.pi/count
+    boundaries[1:-1]+=rng.uniform(-.24,.24,count-1)
+    directions=(boundaries[:-1]+boundaries[1:])/2
+    strengths=rng.uniform(.60,1.35,count)
+    shifts=rng.uniform(-.15,.15,count)
+    levels=(rupture,.48,.72,.94)
+    def pose(p,n,groups,q):
+        t=np.clip(p[:,1]/H,0,1)
+        u=(q-rupture)/(.94-rupture)
+        a=directions[groups];sx=np.cos(a);sz=np.sin(a)
+        spread=.008+R*(.18*u+.32*u*u)*strengths[groups]
+        w=1+q*(.52+.24*np.sin(np.pi*t))
+        out=p.copy()
+        out[:,0]=p[:,0]*w+sx*spread+shifts[groups]*R*u
+        out[:,2]=p[:,2]*w+sz*spread
+        # Differential collapse bends shell pieces toward the bed, rather
+        # than shrinking the entire damaged object by one scale matrix.
+        radial=(p[:,0]*sx+p[:,2]*sz)/R
+        vertical=t+(u*.32*radial-.13*u*strengths[groups])*np.sin(np.pi*t)
+        out[:,1]=H*(1-q)*np.clip(vertical,0,1)
+        nn=normalize_rows(n/np.column_stack((w,np.full(len(p),1-q),w)))
+        return out,nn
+    def build(p,n,uv,groups,material):
+        base,bn=pose(p,n,groups,levels[0])
+        at={'POSITION':add_vec(dst,b,base),'NORMAL':add_vec(dst,b,bn),'TEXCOORD_0':add_attr(dst,b,uv,'VEC2')}
+        targets=[]
+        for q in levels[1:]:
+            x,no=pose(p,n,groups,q)
+            assert np.all(x[:,1]>=-1e-6) and np.max(x[:,1])<=H*(1-q)+1e-6
+            targets.append({'POSITION':add_vec(dst,b,x-base),'NORMAL':add_vec(dst,b,no-bn)})
+        return {'attributes':at,'indices':add_attr(dst,b,np.arange(len(p)),'SCALAR'),'material':material,'targets':targets}
+    result=[]
+    for old,world in zip(primitives,positions):
+        p=(world-offset)*factor
+        n=normalize_rows(read_vec(src,sb,old['attributes']['NORMAL'])@np.linalg.inv(linear))
+        uv=read_attr(src,sb,old['attributes']['TEXCOORD_0']).astype(float)
+        ix=read_attr(src,sb,old['indices']).reshape(-1,3) if 'indices' in old else np.arange(len(p)).reshape(-1,3)
+        centers=p[ix].mean(axis=1)
+        angle=np.mod(np.arctan2(centers[:,2],centers[:,0]),2*np.pi)
+        groups=np.searchsorted(boundaries[1:],angle,side='right').clip(0,count-1)
+        ids=ix.reshape(-1)
+        result.append(build(p[ids],n[ids],uv[ids],np.repeat(groups,3),old.get('material',0)+offs['materials']))
+    # Exposed cut surfaces: curved, jagged radial sections with flesh.
+    # They share the sector's motion and never exceed the platen.
+    P=[];N=[];UV=[];G=[]
+    for k in range(count):
+        for side,a in enumerate((boundaries[k],boundaries[k+1])):
+            c,s=np.cos(a),np.sin(a)
+            normal=np.array([s,0,-c])*(1 if side==0 else -1)
+            for j in range(20):
+                t0=j/20;t1=(j+1)/20
+                r0=R*np.sin(np.pi*t0)**.75*(.91+.06*np.sin(j*2.4+k))
+                r1=R*np.sin(np.pi*t1)**.75*(.91+.06*np.sin((j+1)*2.4+k))
+                # Split each cut into an inner juicy face and a ragged outer edge.
+                pts=[(0,H*t0,0),(r0*c,H*t0,r0*s),(r1*c,H*t1,r1*s),(0,H*t1,0)]
+                for indices in ((0,1,2),(0,2,3)):
+                    if side:indices=indices[::-1]
+                    for i in indices:
+                        x=pts[i];P.append(x);N.append(normal);UV.append((np.hypot(x[0],x[2])/R,x[1]/H));G.append(k)
+    result.append(build(np.array(P),np.array(N),np.array(UV),np.array(G),2))
+    return result
+
 def import_one(name,H,R,rupture):
     dst,b=read(OUT/(name+'.glb'));src,sb=read(SRC/(name+'.glb'))
     assert len(src['buffers'])==1
@@ -110,6 +191,8 @@ def import_one(name,H,R,rupture):
         pp['targets']=targets;new.append(pp)
     whole=next(n for n in dst['nodes'] if n['name']=='WholeFruit')
     dst['meshes'][whole['mesh']]={'name':'Textured fruit contact mesh','primitives':new,'weights':[0,0]}
+    crushed=next(n for n in dst['nodes'] if n['name']=='CrushedFruit')
+    dst['meshes'][crushed['mesh']]={'name':'Progressive textured fracture shell','primitives':fractured_mesh(dst,b,src,sb,primitives,positions,offset,factor,linear,offs,H,R,rupture),'weights':[0,0,0]}
     write(OUT/(name+'.glb'),dst,b)
     print(name,'imported',len(xyz),'vertices; normalized height',H,'two contact morphs')
 import_one('melon',.44,.225,.18)

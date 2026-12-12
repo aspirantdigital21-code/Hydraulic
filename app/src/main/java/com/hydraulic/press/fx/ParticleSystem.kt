@@ -19,10 +19,10 @@ class ParticleSystem(private val spec:FruitSpec) {
         repeat(COUNT) { i ->
             val juice=i>=PULP
             val a=if(juice) (if(i%2==0) .55f else 3.1f)+(rng.nextFloat()-.5f)*1.05f else i*2.399963f
-            val r=spec.radius*(.65f+rng.nextFloat()*.24f)
-            val speed=(if(juice) .65f else .28f)+rng.nextFloat()*(if(juice) 1.4f else .7f)
+            val r=spec.radius*(.84f+rng.nextFloat()*.25f)
+            val speed=(if(juice) 1.1f else .22f)+rng.nextFloat()*(if(juice) 2.0f else .75f)
             bodies.add(Body(r*cos(a),.75f+spec.height/1000f*(.12f+rng.nextFloat()*.3f),.10f+r*sin(a),
-                speed*cos(a),.12f+rng.nextFloat()*.42f,speed*sin(a),a,juice,.55f+rng.nextFloat()*.75f,if(juice) rng.nextFloat()*.16f else 0f))
+                speed*cos(a),.12f+rng.nextFloat()*.42f,speed*sin(a),a,juice,.55f+rng.nextFloat()*.75f,if(juice) rng.nextFloat()*.42f else rng.nextFloat()*.12f))
         }
         repeat(5) { i -> val a=i*2.399963f; val r=spec.radius*.9f; decals.add(r*cos(a),.10f+r*sin(a),a) }
     }

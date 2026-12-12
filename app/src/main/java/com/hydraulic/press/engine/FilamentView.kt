@@ -126,7 +126,7 @@ class FilamentView(context: Context) : SurfaceView(context), AutoCloseable {
         view.scene=scene; view.camera=camera
         camera.setExposure(16f,1f/125f,100f)
         configureQuality()
-        controls.preset(CameraController.Preset.OVERVIEW)
+        controls.preset(CameraController.Preset.CLOSE_UP)
         helper.renderCallback=object : UiHelper.RendererCallback {
             override fun onNativeWindowChanged(surface: Surface) {
                 chain?.let { engine.destroySwapChain(it) }

@@ -26,6 +26,8 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
     private val wholeRenderable=engine.renderableManager.getInstance(whole)
     private val contactWeights=FloatArray(2)
     private val crushed=named("CrushedFruit")
+    private val crushedRenderable=engine.renderableManager.getInstance(crushed)
+    private val fractureWeights=FloatArray(3)
     private val pieces=IntArray(ParticleSystem.COUNT+DecalSystem.COUNT) { named("Effect"+it) }
     private val entities=intArrayOf(whole,crushed)+pieces
     private val instances=entities.map { tm.getInstance(it) }
@@ -63,8 +65,14 @@ class FruitVisual(context:Context,private val engine:Engine,private val scene:Sc
             engine.renderableManager.setMorphWeights(wholeRenderable,contactWeights,0)
             place(0,0f,.7305f,.10f,1f,1f,1f)
         } else {
-            val width=(1.02f+.38f*((q-spec.rupture)/(1f-spec.rupture)).coerceIn(0f,1f))
-            place(1,0f,.7305f,.10f,width,sy,width)
+            fractureWeights.fill(0f)
+            when {
+                q<=.48f -> fractureWeights[0]=((q-spec.rupture)/(.48f-spec.rupture)).coerceIn(0f,1f)
+                q<=.72f -> { val t=(q-.48f)/.24f; fractureWeights[0]=1f-t; fractureWeights[1]=t }
+                else -> { val t=((q-.72f)/.22f).coerceIn(0f,1f); fractureWeights[1]=1f-t; fractureWeights[2]=t }
+            }
+            engine.renderableManager.setMorphWeights(crushedRenderable,fractureWeights,0)
+            place(1,0f,.7305f,.10f,1f,1f,1f)
         }
         for(i in pieces.indices) {
             val d=s.debris.getOrNull(i)

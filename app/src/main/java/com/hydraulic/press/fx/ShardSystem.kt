@@ -18,7 +18,7 @@ class ShardSystem {
             val a=i*2.399963f
             val y=.748f+(i%12)/11f*.54f
             val radius=if(y>1.18f) .055f else .12f
-            val speed=.45f+random.nextFloat()*1.35f
+            val speed=if(i<SHARDS) .18f+random.nextFloat()*.85f else .5f+random.nextFloat()*1.4f
             bodies.add(Body(radius*cos(a),y,.10f+radius*sin(a),speed*cos(a),
                 .25f+random.nextFloat()*.85f,speed*sin(a),a,(random.nextFloat()-.5f)*18f,i>=SHARDS))
         }
@@ -33,7 +33,7 @@ class ShardSystem {
                 b.vy-= (if(b.dust) 2.0f else 9.81f)*h
                 val oldY=b.y
                 b.x+=b.vx*h; b.y+=b.vy*h; b.z+=b.vz*h
-                val radius=if(b.dust) .004f else .024f
+                val radius=if(b.dust) .004f else .045f
                 val radial=hypot(b.x,b.z-.10f)
                 val ground=when {
                     radial<.575f -> .7305f
@@ -42,7 +42,7 @@ class ShardSystem {
                 }
                 if(b.y<ground+radius && oldY>=ground-radius) {
                     b.y=ground+radius; b.vy=if(abs(b.vy)<.28f) 0f else abs(b.vy)*.28f
-                    b.vx*=.82f; b.vz*=.82f; b.spin*=.72f
+                    b.vx*=.64f; b.vz*=.64f; b.spin*=.72f
                 } else if(b.y<ground+radius) {
                     b.y=ground+radius; b.vy=0f; b.vx*=.75f; b.vz*=.75f
                 }
@@ -50,7 +50,7 @@ class ShardSystem {
                     if(ramBottom-ground<radius*2f) {
                         val a=if(radial>.001f) atan2(b.z-.10f,b.x) else b.angle
                         b.x=(.50f+radius)*cos(a); b.z=.10f+(.50f+radius)*sin(a)
-                        b.vx=cos(a)*.55f; b.vz=sin(a)*.55f
+                        b.vx=cos(a)*.25f; b.vz=sin(a)*.25f
                     } else {
                         b.y=ramBottom-radius; b.vy=-abs(b.vy)*.4f
                     }

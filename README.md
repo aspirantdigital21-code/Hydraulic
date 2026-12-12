@@ -25,3 +25,5 @@ Procedural 512px steel/paint micro-normal, roughness and albedo maps, hardware a
 
 ## Build 016 — external realistic assets
 CC0 sources: Poly Haven machine_shop_02 HDR photography and blue_metal_plate photographic material; Mint whole-watermelon and navel-orange (AI-generated textured meshes, NOT photogrammetry). Source URLs in tools/fetch_real_assets.py; fetch and validate on CI, no network in app. Fruit importer normalizes meshes and builds actual nonlinear vertex morphs for pre-rupture contact. Post-rupture fragments remain approximate. Performance mode default, reduced shadow size, optional quality effects. No claim of photorealism until device verification. Artifact HydraulicPress-Realism-debug. 
+
+Build 018: imported fruit shell is partitioned into irregular radial fracture groups, with exposed flesh cut surfaces and three progressive vertex deformation targets after rupture. Not a physically solved fracture: triangle sector boundaries and cut caps are approximations. Revised stepped pressing head and straight-wall anvil retain contact dimensions; closer low-angle camera. No claim of photorealism or phone performance without testing.
